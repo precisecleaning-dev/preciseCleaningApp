@@ -3681,3 +3681,6 @@ top 3 y la fila para agregar tareas: en su lugar un botón "Add Task" que abre e
 - Task list · proyectos arriba (11/2026, pedido de Omar): "My projects" pasó de la columna derecha a una franja
   arriba de la pantalla (MyProjectsPanel, cuadrícula que se acomoda al ancho); en la columna derecha queda solo el
   calendario, que ahora dibuja TaskListView. Sin "View" en Projects la franja no se monta.
+- Task list · fila de arriba (11/2026, pedido de Omar): las pestañas "Assigned to / by" y los botones "Add task" y
+  "New project" pasaron ARRIBA de la franja de proyectos (`.otl-topbar`), para no bajar hasta la lista para crear
+  algo. La franja de proyectos ya no trae su propio "New project" (quedaba repetido).

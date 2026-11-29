@@ -77,6 +77,16 @@
 
 /* ---- Cuerpo ---- */
 .otl-stack { display: flex; flex-direction: column; gap: 16px; padding-bottom: 80px; }
+.otl-taskActions { display: flex; flex-wrap: wrap; gap: 10px; }
+/* Fila de arriba del Task list: pestañas "Assigned to / by" a la izquierda y botones de crear a la derecha. */
+.otl-topbar {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
 .otl-section { display: flex; flex-direction: column; gap: 8px; }
 .otl-section-title {
   margin: 4px 0 0;

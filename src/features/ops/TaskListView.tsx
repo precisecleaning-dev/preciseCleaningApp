@@ -356,6 +356,30 @@ const TaskListView = ({ onOpenMenu, currentUser, activeRole, isSuperAdmin }: Tas
         onManageProjects={handleManageProjects}
       />
 
+      {/* Arriba de los proyectos (pedido de Omar, 11/2026): pestañas "Assigned to / by" y los botones de crear. */}
+      <div className="otl-topbar">
+        {!isEveryoneView && !filterIsoDate && (
+          <AssignmentTabs
+            selectedTab={visibleAssignmentTab}
+            assignedToLabel={assignedToTabLabel}
+            assignedByLabel={assignedByTabLabel}
+            assignedToCount={assignedToResult.loaded ? assignedToPendingCount : null}
+            assignedByCount={createdTasksResult.loaded ? assignedByPendingCount : null}
+            onSelectTab={setSelectedAssignmentTab}
+          />
+        )}
+        <div className="otl-taskActions">
+          <ActionButton size="lg" icon={<Plus size={18} />} onClick={() => handleOpenNewTaskPanel(null)}>
+            Add task
+          </ActionButton>
+          {projectAccess.canAdd && (
+            <ActionButton size="lg" variant="secondary" icon={<Plus size={18} />} onClick={handleCreateProject}>
+              New project
+            </ActionButton>
+          )}
+        </div>
+      </div>
+
       {projectAccess.canView && (
         <MyProjectsPanel
           title={projectsPanelTitle}
@@ -364,36 +388,12 @@ const TaskListView = ({ onOpenMenu, currentUser, activeRole, isSuperAdmin }: Tas
           todayIsoDate={todayIsoDate}
           currentUserId={currentUserId}
           isFilteredByDate={!!filterIsoDate}
-          canCreateProject={projectAccess.canAdd}
           onOpenProject={(project) => setOpenedProjectId(project.id)}
-          onCreateProject={handleCreateProject}
         />
       )}
 
       <div className="otl-layout">
         <div className="otl-stack">
-          {!isEveryoneView && !filterIsoDate && (
-            <AssignmentTabs
-              selectedTab={visibleAssignmentTab}
-              assignedToLabel={assignedToTabLabel}
-              assignedByLabel={assignedByTabLabel}
-              assignedToCount={assignedToResult.loaded ? assignedToPendingCount : null}
-              assignedByCount={createdTasksResult.loaded ? assignedByPendingCount : null}
-              onSelectTab={setSelectedAssignmentTab}
-            />
-          )}
-
-          <div className="otl-taskActions">
-            <ActionButton size="lg" icon={<Plus size={18} />} onClick={() => handleOpenNewTaskPanel(null)}>
-              Add task
-            </ActionButton>
-            {projectAccess.canAdd && (
-              <ActionButton size="lg" variant="secondary" icon={<Plus size={18} />} onClick={handleCreateProject}>
-                New project
-              </ActionButton>
-            )}
-          </div>
-
           {(openedTaskStatus === 'error' || openedTaskStatus === 'deleted') && (
             <p className="error otl-empty" role="alert">
               {openedTaskMessage}

@@ -1,11 +1,9 @@
 // Franja "My projects" ARRIBA del Task list (pedido de Omar, 11/2026; antes era
-// la columna de la derecha): título con el número de proyectos, botón
-// "+ New project" y una tarjeta por proyecto activo, en una cuadrícula que se
+// la columna de la derecha): título con el número de proyectos y una tarjeta
+// por proyecto activo (el botón "+ New project" está arriba, junto a "Add task"), en una cuadrícula que se
 // acomoda al ancho. El calendario se quedó en la columna de la derecha (lo
 // dibuja TaskListView). Sin "View" en Projects la vista no monta esta franja.
-import { Plus } from 'lucide-react';
 import type { TaskProject, UserTask } from '../../../types/index';
-import ActionButton from './ActionButton';
 import ProjectCard from './ProjectCard';
 import './MyProjectsPanel.css';
 
@@ -22,13 +20,11 @@ interface MyProjectsPanelProps {
   currentUserId: string;
   /** Hay un día del calendario elegido: solo se ven los proyectos con tareas ese día. */
   isFilteredByDate: boolean;
-  canCreateProject: boolean;
   onOpenProject: (project: TaskProject) => void;
-  onCreateProject: () => void;
 }
 
 const MyProjectsPanel = ({
-  title, projects, openTasks, todayIsoDate, currentUserId, isFilteredByDate, canCreateProject, onOpenProject, onCreateProject,
+  title, projects, openTasks, todayIsoDate, currentUserId, isFilteredByDate, onOpenProject,
 }: MyProjectsPanelProps) => {
   const openTasksByProjectId = new Map<string, UserTask[]>();
   openTasks.forEach((task) => {
@@ -48,11 +44,6 @@ const MyProjectsPanel = ({
           Click a project to open it. A project is off track when one of its tasks is overdue — including tasks you
           gave to others.
         </p>
-        {canCreateProject && (
-          <ActionButton variant="secondary" size="sm" icon={<Plus size={14} />} onClick={onCreateProject}>
-            New project
-          </ActionButton>
-        )}
       </div>
 
       {projects.length === 0 ? (
