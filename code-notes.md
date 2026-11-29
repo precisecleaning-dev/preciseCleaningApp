@@ -3678,3 +3678,6 @@ top 3 y la fila para agregar tareas: en su lugar un botón "Add Task" que abre e
 - Task list · "Add task" en la ventana de un proyecto (11/2026, pedido de Omar): abre el mismo panel de tarea nueva
   con ese proyecto ya elegido (`initialProject` de NewTaskPanel). La ventana se esconde mientras el panel está
   abierto y vuelve al cerrarlo, igual que con una tarea abierta. Solo en proyectos activos.
+- Task list · proyectos arriba (11/2026, pedido de Omar): "My projects" pasó de la columna derecha a una franja
+  arriba de la pantalla (MyProjectsPanel, cuadrícula que se acomoda al ancho); en la columna derecha queda solo el
+  calendario, que ahora dibuja TaskListView. Sin "View" en Projects la franja no se monta.

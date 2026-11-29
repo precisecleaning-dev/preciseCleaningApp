@@ -2,16 +2,16 @@
 // ============================================================================
 // ⭐ TASK LIST DE GERENTES (diseño "Sandy's tasks", 10/2026).
 //
-// Encabezado con la persona y sus tareas abiertas y vencidas · pestañas
+// Encabezado con la persona y sus tareas abiertas y vencidas · ARRIBA, "My
+// projects" (una tarjeta por proyecto activo; al tocarla se abre la ventana con
+// sus tareas pendientes, ProjectTasksModal) · pestañas
 // "Assigned to" (las que le asignaron) y "Assigned by" (las que asignó a otros)
 // · botones "+ Add task" (panel lateral para crear) y "+ New project" ·
 // pestañas (taskListTabs.ts: Overdue, Daily = hoy y las diarias, Needs
 // Approval, This week, Later, No date, ALL y Done) en el orden que eligió quien
 // edita Task List (app_settings/task_list_tabs); cada una con TaskSection y
-// "Done" con las hechas por páginas (DoneTaskList) · a la derecha "My
-// projects" (calendario del mes y una tarjeta por proyecto activo; al tocarla
-// se abre la ventana con sus tareas pendientes, ProjectTasksModal; tocar un
-// día del calendario filtra la vista a ese día)
+// "Done" con las hechas por páginas (DoneTaskList) · a la derecha el
+// calendario del mes (tocar un día filtra la vista a ese día)
 // · panel lateral de la tarea (horario y repetición, fecha, prioridad, personas,
 // proyecto, archivos y comentarios). Una tarea puede estar asignada a varias personas.
 //
@@ -32,6 +32,7 @@ import { formatDate, todayIso } from '../../utils/dateFormat';
 import NewTaskPanel from './components/NewTaskPanel';
 import ProjectsModal from './components/ProjectsModal';
 import ProjectTasksModal from './components/ProjectTasksModal';
+import TaskCalendar from './components/TaskCalendar';
 import TaskPanel from './components/TaskPanel';
 import TaskSection from './components/TaskSection';
 import TaskSectionTabs from './components/TaskSectionTabs';
@@ -355,6 +356,20 @@ const TaskListView = ({ onOpenMenu, currentUser, activeRole, isSuperAdmin }: Tas
         onManageProjects={handleManageProjects}
       />
 
+      {projectAccess.canView && (
+        <MyProjectsPanel
+          title={projectsPanelTitle}
+          projects={panelProjects}
+          openTasks={loadedOpenTasks}
+          todayIsoDate={todayIsoDate}
+          currentUserId={currentUserId}
+          isFilteredByDate={!!filterIsoDate}
+          canCreateProject={projectAccess.canAdd}
+          onOpenProject={(project) => setOpenedProjectId(project.id)}
+          onCreateProject={handleCreateProject}
+        />
+      )}
+
       <div className="otl-layout">
         <div className="otl-stack">
           {!isEveryoneView && !filterIsoDate && (
@@ -468,19 +483,14 @@ const TaskListView = ({ onOpenMenu, currentUser, activeRole, isSuperAdmin }: Tas
           )}
         </div>
 
-        <MyProjectsPanel
-          title={projectsPanelTitle}
-          projects={panelProjects}
-          openTasks={loadedOpenTasks}
-          todayIsoDate={todayIsoDate}
-          currentUserId={currentUserId}
-          selectedIsoDate={filterIsoDate}
-          onSelectDate={setFilterIsoDate}
-          canViewProjects={projectAccess.canView}
-          canCreateProject={projectAccess.canAdd}
-          onOpenProject={(project) => setOpenedProjectId(project.id)}
-          onCreateProject={handleCreateProject}
-        />
+        <aside className="otl-side" aria-label="Calendar">
+          <TaskCalendar
+            tasks={loadedOpenTasks}
+            todayIsoDate={todayIsoDate}
+            selectedIsoDate={filterIsoDate}
+            onSelectDate={setFilterIsoDate}
+          />
+        </aside>
       </div>
 
       {openedTaskStatus === 'ready' && openedTask && (
