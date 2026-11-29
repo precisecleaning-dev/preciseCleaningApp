@@ -105,6 +105,8 @@ const TaskListView = ({ onOpenMenu, currentUser, activeRole, isSuperAdmin }: Tas
   // Día del calendario por el que se filtra la vista (null = sin filtro).
   const [filterIsoDate, setFilterIsoDate] = useState<string | null>(null);
   const [isNewTaskPanelOpen, setIsNewTaskPanelOpen] = useState(false);
+  // Proyecto ya elegido en el panel de tarea nueva ("Add task" de la ventana de un proyecto).
+  const [newTaskProject, setNewTaskProject] = useState<TaskProject | null>(null);
   const todayIsoDate = todayIso();
 
   // Personas a las que se les asignan tareas (las que tienen la vista).
@@ -269,6 +271,12 @@ const TaskListView = ({ onOpenMenu, currentUser, activeRole, isSuperAdmin }: Tas
   const handleCreateProject = () => setProjectsModalState({ mode: 'create', projectId: null });
   const handleManageProjects = () => setProjectsModalState({ mode: 'manage', projectId: null });
 
+  // "Add task" de la lista (sin proyecto) o de la ventana de un proyecto (ya elegido).
+  const handleOpenNewTaskPanel = (project: TaskProject | null) => {
+    setNewTaskProject(project);
+    setIsNewTaskPanelOpen(true);
+  };
+
   const handleEditProject = (project: TaskProject) => {
     setOpenedProjectId(null);
     setProjectsModalState({ mode: 'manage', projectId: project.id });
@@ -361,7 +369,7 @@ const TaskListView = ({ onOpenMenu, currentUser, activeRole, isSuperAdmin }: Tas
           )}
 
           <div className="otl-taskActions">
-            <ActionButton size="lg" icon={<Plus size={18} />} onClick={() => setIsNewTaskPanelOpen(true)}>
+            <ActionButton size="lg" icon={<Plus size={18} />} onClick={() => handleOpenNewTaskPanel(null)}>
               Add task
             </ActionButton>
             {projectAccess.canAdd && (
@@ -510,6 +518,7 @@ const TaskListView = ({ onOpenMenu, currentUser, activeRole, isSuperAdmin }: Tas
           priorities={priorityCatalog}
           currentUser={{ id: currentUserId, name: currentUserName }}
           approvers={approvers}
+          initialProject={newTaskProject}
           onClose={() => setIsNewTaskPanelOpen(false)}
           onCreate={taskActions.add}
         />
@@ -525,8 +534,8 @@ const TaskListView = ({ onOpenMenu, currentUser, activeRole, isSuperAdmin }: Tas
         />
       )}
 
-      {/* Con una tarea abierta la ventana se esconde; al cerrar la tarea, vuelve. */}
-      {openedProjectTasks.openedProject && !selectedTaskId && (
+      {/* Con una tarea abierta (o el panel de tarea nueva) la ventana se esconde; al cerrar, vuelve. */}
+      {openedProjectTasks.openedProject && !selectedTaskId && !isNewTaskPanelOpen && (
         <ProjectTasksModal
           project={openedProjectTasks.openedProject}
           pendingTasks={openedProjectTasks.openedProjectTasks}
@@ -543,6 +552,7 @@ const TaskListView = ({ onOpenMenu, currentUser, activeRole, isSuperAdmin }: Tas
           onOpenTask={handleOpenTask}
           onMarkDone={taskActions.complete}
           onEditProject={handleEditProject}
+          onAddTask={openedProjectTasks.openedProject.status === 'active' ? handleOpenNewTaskPanel : undefined}
           onClose={() => setOpenedProjectId(null)}
         />
       )}

@@ -3675,3 +3675,6 @@ top 3 y la fila para agregar tareas: en su lugar un botón "Add Task" que abre e
   - Las reglas de fechas están DOS veces: src/features/houses/houseRecurrence.ts (pantalla) y
     functions/src/houseRecurrenceRules.ts (función). Si cambia una, cambia la otra.
   - Sin la función desplegada no se crea nada: el campo Repeat solo guarda la configuración.
+- Task list · "Add task" en la ventana de un proyecto (11/2026, pedido de Omar): abre el mismo panel de tarea nueva
+  con ese proyecto ya elegido (`initialProject` de NewTaskPanel). La ventana se esconde mientras el panel está
+  abierto y vuelve al cerrarlo, igual que con una tarea abierta. Solo en proyectos activos.

@@ -7,7 +7,8 @@
 // (TaskAttachments, TaskComments), pero aquí quedan en el borrador: los
 // comentarios se guardan con la tarea y los archivos se suben al crearla.
 // El Assignee empieza vacío (nadie marcado): hay que elegir al menos una
-// persona antes de "Add task".
+// persona antes de "Add task". Si se abre desde la ventana de un proyecto
+// ("Add task" de ProjectTasksModal), el proyecto ya viene elegido.
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Loader2, Plus } from 'lucide-react';
 import type {
@@ -41,13 +42,15 @@ interface NewTaskPanelProps {
   currentUser: { id: string; name: string };
   /** Quienes pueden dar el visto bueno (sin uno mismo). */
   approvers: AssignableUser[];
+  /** Proyecto ya elegido al abrir (el panel se abrió desde la ventana de ese proyecto). */
+  initialProject?: TaskProject | null;
   onClose: () => void;
   /** Crea la tarea con los comentarios del borrador y sube sus archivos. */
   onCreate: (input: TaskInput, initialComments: InitialComment[], files: File[]) => Promise<boolean>;
 }
 
 const NewTaskPanel = ({
-  assignableUsers, projects, priorities, currentUser, approvers, onClose, onCreate,
+  assignableUsers, projects, priorities, currentUser, approvers, initialProject, onClose, onCreate,
 }: NewTaskPanelProps) => {
   const titleRef = useRef<HTMLInputElement | null>(null);
   const [draft, setDraft] = useState<Omit<TaskInput, 'approval'>>(() => ({
@@ -57,8 +60,8 @@ const NewTaskPanel = ({
     dueTime: '',
     durationMinutes: DEFAULT_DURATION_MINUTES,
     priorityId: null,
-    projectId: null,
-    projectTitle: null,
+    projectId: initialProject?.id ?? null,
+    projectTitle: initialProject?.title ?? null,
     repeat: null,
   }));
   const [approverUserId, setApproverUserId] = useState('');

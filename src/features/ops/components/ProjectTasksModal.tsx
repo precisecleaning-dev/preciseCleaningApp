@@ -1,9 +1,10 @@
 // Ventana de un proyecto (clic en su tarjeta de "My projects"): sus datos y
 // todas sus tareas pendientes con la misma sección y las mismas filas de la
-// lista (TaskSection + TaskRow). Desde aquí se abre una tarea, se marca hecha
-// o se edita el proyecto.
+// lista (TaskSection + TaskRow). Desde aquí se abre una tarea, se marca hecha,
+// se edita el proyecto o se agrega una tarea al proyecto ("Add task" abre el
+// panel de tarea nueva con este proyecto ya elegido).
 import type { CSSProperties } from 'react';
-import { Loader2, Pencil, X } from 'lucide-react';
+import { Loader2, Pencil, Plus, X } from 'lucide-react';
 import type { TaskProject, UserTask } from '../../../types/index';
 import { formatDate } from '../../../utils/dateFormat';
 import { getFirstName, projectHex } from '../opsOptions';
@@ -29,12 +30,14 @@ interface ProjectTasksModalProps {
   onOpenTask: (task: UserTask) => void;
   onMarkDone: (task: UserTask) => void;
   onEditProject: (project: TaskProject) => void;
+  /** Sin esta función (proyecto terminado o archivado) no hay botón "Add task". */
+  onAddTask?: (project: TaskProject) => void;
   onClose: () => void;
 }
 
 const ProjectTasksModal = ({
   project, pendingTasks, isLoading, hasLoadError, todayIsoDate, currentUserId, busyTaskId, canEditProject,
-  getProjectTitle, getProjectColor, getAssigneesLabel, getAssignedByName, onOpenTask, onMarkDone, onEditProject, onClose,
+  getProjectTitle, getProjectColor, getAssigneesLabel, getAssignedByName, onOpenTask, onMarkDone, onEditProject, onAddTask, onClose,
 }: ProjectTasksModalProps) => {
   const ownerName = project.ownerUserId === currentUserId ? 'Me' : getFirstName(project.ownerUserName) || '—';
   const dueText = project.dueDate ? `Due ${formatDate(project.dueDate)}` : 'No due date';
@@ -79,6 +82,11 @@ const ProjectTasksModal = ({
             <p className="opm-item-meta">{projectMeta}</p>
           </div>
           <div className="opm-item-actions">
+            {onAddTask && (
+              <ActionButton size="sm" icon={<Plus size={14} />} onClick={() => onAddTask(project)}>
+                Add task
+              </ActionButton>
+            )}
             {canEditProject && (
               <ActionButton variant="outline" size="sm" icon={<Pencil size={14} />} onClick={() => onEditProject(project)}>
                 Edit project
