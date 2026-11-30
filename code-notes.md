@@ -3684,3 +3684,5 @@ top 3 y la fila para agregar tareas: en su lugar un botón "Add Task" que abre e
 - Task list · fila de arriba (11/2026, pedido de Omar): las pestañas "Assigned to / by" y los botones "Add task" y
   "New project" pasaron ARRIBA de la franja de proyectos (`.otl-topbar`), para no bajar hasta la lista para crear
   algo. La franja de proyectos ya no trae su propio "New project" (quedaba repetido).
+- Houses · Invoice Status inicial (11/2026, pedido de Omar): una casa nueva nace con Invoice Status "Needs Invoice"
+  (antes "Pending"), también las órdenes que crea sola `createrecurringhouses`. Las casas ya creadas no cambian.

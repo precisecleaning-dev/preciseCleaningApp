@@ -148,7 +148,7 @@ function initialForm(init: HouseFormInit, defaultStatus: string): InitialForm {
         formData: {
           id: "",
           statusId: defaultStatus,
-          invoiceStatus: "Pending",
+          invoiceStatus: "Needs Invoice",
           receiveDate: todayIso(),
           scheduleDate: "",
           client: "",
