@@ -3686,3 +3686,6 @@ top 3 y la fila para agregar tareas: en su lugar un botón "Add Task" que abre e
   algo. La franja de proyectos ya no trae su propio "New project" (quedaba repetido).
 - Houses · Invoice Status inicial (11/2026, pedido de Omar): una casa nueva nace con Invoice Status "Needs Invoice"
   (antes "Pending"), también las órdenes que crea sola `createrecurringhouses`. Las casas ya creadas no cambian.
+- Houses · status inicial (12/2026, pedido de Omar): una casa nueva nace en "Needs to be schedule" de su empresa
+  (`getNewHouseStatusId`, shared/utils/businesses.ts), no en el primer status del catálogo ("Pending assessment").
+  Si la empresa no tiene ese status (o le cambian el nombre), se usa el primero de su lista, como antes.

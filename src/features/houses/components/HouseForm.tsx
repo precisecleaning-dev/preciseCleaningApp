@@ -23,7 +23,9 @@ import type { PhotoConfig } from "../../../services/photoConfigService";
 import { formatDate, dateSortValue, todayIso } from "../../../utils/dateFormat";
 import { getRelationName } from "../../../utils/relations";
 import { stampInvoiceEntry } from "../../../utils/invoiceEntry";
-import { cavalryClientKeys, houseBusiness, statusesForBusiness } from "../../../shared/utils/businesses";
+import {
+  cavalryClientKeys, getNewHouseStatusId, houseBusiness, statusesForBusiness,
+} from "../../../shared/utils/businesses";
 import { isCarpetServiceMissing } from "../../../shared/utils/houseServiceType";
 import PhotoSection from "../../../components/PhotoSection";
 import DateInput from "../../../shared/components/DateInput";
@@ -216,7 +218,8 @@ const HouseForm = ({
     canEdit, canConfigureFields, isFieldRO, isVisible, isElementVisible, canSeeOfficeNotes, anyVisible,
   } = access;
 
-  const [initial] = useState(() => initialForm(init, statuses.length > 0 ? statuses[0].id : ""));
+  // Casa nueva: nace en "Needs to be schedule" de Normal (todavía no hay cliente que diga la empresa).
+  const [initial] = useState(() => initialForm(init, getNewHouseStatusId(statusesForBusiness(statuses, "Normal"))));
   const [formData, setFormData] = useState<Property>(initial.formData);
   const [formServices, setFormServices] = useState<ServiceRecord[]>(initial.formServices);
   const [servicesToDelete, setServicesToDelete] = useState<string[]>([]);
@@ -472,13 +475,13 @@ const HouseForm = ({
     : propertyBusinessStatuses;
 
   /** Status que queda al cambiar de cliente: el mismo si es de la empresa del
-   *  cliente nuevo; si no, el primero de esa empresa. */
+   *  cliente nuevo; si no, el inicial de esa empresa (getNewHouseStatusId). */
   const getStatusIdForCustomer = (customerId: string): string => {
     const customerBusiness = houseBusiness({ client: customerId }, cavalryClientKeySet);
     const customerBusinessStatuses = statusesForBusiness(statuses, customerBusiness);
     const isStatusInCustomerBusiness = customerBusinessStatuses
       .some((status) => status.id === formData.statusId || status.name === formData.statusId);
-    return isStatusInCustomerBusiness ? formData.statusId : customerBusinessStatuses[0]?.id ?? formData.statusId;
+    return isStatusInCustomerBusiness ? formData.statusId : getNewHouseStatusId(customerBusinessStatuses) || formData.statusId;
   };
 
   const handleCustomerSelect = (customerId: string) => {

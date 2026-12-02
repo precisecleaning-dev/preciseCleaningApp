@@ -64,3 +64,16 @@ export function cavalryClientKeys(customers: Customer[]): Set<string> {
 
 export const houseBusiness = (house: Pick<Property, 'client'>, cavalryKeys: Set<string>): BusinessName =>
   cavalryKeys.has(String(house.client || '').toLowerCase().trim()) ? 'Cavalry' : 'Normal';
+
+/** Nombre del status con el que nace una casa nueva ("Needs to be schedule", con o sin la "d" final). */
+const NEW_HOUSE_STATUS_PATTERN = /^needs to be scheduled?$/i;
+
+/**
+ * Status inicial de una casa nueva (pedido de Omar, 12/2026): "Needs to be
+ * schedule" de su empresa; si esa empresa no lo tiene, el primero de su lista.
+ * Recibe los status de UNA empresa (`statusesForBusiness`).
+ */
+export const getNewHouseStatusId = (businessStatuses: readonly Status[]): string => {
+  const needsScheduleStatus = businessStatuses.find((status) => NEW_HOUSE_STATUS_PATTERN.test(String(status.name ?? '').trim()));
+  return needsScheduleStatus?.id ?? businessStatuses[0]?.id ?? '';
+};
