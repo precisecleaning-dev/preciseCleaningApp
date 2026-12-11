@@ -315,7 +315,7 @@ const HouseForm = ({
   // ⭐ Pago capturado DESDE EL FORMULARIO: no se exige que la casa exista
   //    todavía; queda en el buffer local y recibe su propertyId real al guardar.
   const handleOpenPayrollForm = () => {
-    setPayrollModal({ editingId: null, initial: newPayrollRecord(formData.id) });
+    setPayrollModal({ editingId: null, initial: newPayrollRecord(formData.id, formData.scheduleDate) });
   };
 
   // ⭐ Abre el MISMO modal de pago, precargado con el registro a editar.

@@ -469,7 +469,7 @@ export default function HouseDetail({
 
   const handleOpenPayrollForm = (houseId: string) => {
     if (!houseId) return alert("Must save the house first.");
-    setPayrollModal({ editingId: null, initial: newPayrollRecord(houseId) });
+    setPayrollModal({ editingId: null, initial: newPayrollRecord(houseId, selectedHouse.scheduleDate) });
   };
 
   // ⭐ Abre el MISMO modal de pago, precargado con el registro a editar.

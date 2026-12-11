@@ -4,10 +4,17 @@
 import type { PayrollRecord } from "../../types/index";
 import { todayIso } from "../../utils/dateFormat";
 
-/** Pago NUEVO para la casa (fecha de hoy, montos en cero). */
-export const newPayrollRecord = (propertyId: string): PayrollRecord => ({
+const ISO_DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Pago NUEVO para la casa (montos en cero). Su fecha inicial es la Schedule
+ * Date de la casa (pedido de Omar, 12/2026): es el día que se trabajó, y con el
+ * que el pago cae en su semana de nómina. Sin Schedule Date, la de hoy. Queda
+ * editable en el modal.
+ */
+export const newPayrollRecord = (propertyId: string, scheduleDate?: string | null): PayrollRecord => ({
   propertyId,
-  date: todayIso(),
+  date: typeof scheduleDate === "string" && ISO_DAY_PATTERN.test(scheduleDate) ? scheduleDate : todayIso(),
   employeeId: "",
   baseAmount: 0,
   extraAmount: 0,

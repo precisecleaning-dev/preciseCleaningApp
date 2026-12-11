@@ -3689,3 +3689,6 @@ top 3 y la fila para agregar tareas: en su lugar un botón "Add Task" que abre e
 - Houses · status inicial (12/2026, pedido de Omar): una casa nueva nace en "Needs to be schedule" de su empresa
   (`getNewHouseStatusId`, shared/utils/businesses.ts), no en el primer status del catálogo ("Pending assessment").
   Si la empresa no tiene ese status (o le cambian el nombre), se usa el primero de su lista, como antes.
+- Houses · fecha del pago de nómina (12/2026, pedido de Omar): un pago NUEVO de la casa ("Register Payment" del
+  detalle y del formulario) nace con la Schedule Date de la casa, no con la fecha de hoy; sin Schedule Date, hoy.
+  Queda editable. Los pagos ya guardados conservan su fecha.
