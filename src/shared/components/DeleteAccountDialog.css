@@ -64,6 +64,12 @@
   opacity: 0.55;
 }
 
+.dad-email {
+  color: #111827;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
 .dad-error {
   color: #b91c1c;
   font-size: 0.9rem;

@@ -1,5 +1,6 @@
 // src/shared/components/ActionMenu.tsx
-// Menú de acciones de una fila (botón "⋯"). Se dibuja en un portal con
+// Menú de acciones de una fila (botón "⋯") y, con otro icono, el menú "My
+// account" de la barra de arriba (SessionActions). Se dibuja en un portal con
 // posición fija, porque dentro de una tabla con scroll horizontal quedaría
 // recortado. Se cierra al elegir una acción, con Escape, con un clic afuera o
 // al hacer scroll; el foco vuelve al botón. Flechas, Home y End recorren las
@@ -23,12 +24,16 @@ interface ActionMenuProps {
   /** Nombre accesible del botón ("Actions for INV-2026-0001"). */
   label: string;
   items: ActionMenuItem[];
+  /** Icono del botón (por defecto "⋯"). */
+  icon?: LucideIcon;
+  /** Clase del botón (por defecto la del "⋯" de una fila). */
+  triggerClassName?: string;
 }
 
 const MENU_WIDTH = 200;
 const VIEWPORT_MARGIN = 8;
 
-const ActionMenu = ({ label, items }: ActionMenuProps) => {
+const ActionMenu = ({ label, items, icon: TriggerIcon = MoreHorizontal, triggerClassName = 'acm-trigger' }: ActionMenuProps) => {
   const menuId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -113,14 +118,15 @@ const ActionMenu = ({ label, items }: ActionMenuProps) => {
       <button
         ref={triggerRef}
         type="button"
-        className={`acm-trigger${isOpen ? ' active' : ''}`}
+        className={`${triggerClassName}${isOpen ? ' active' : ''}`}
+        title={label}
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={isOpen}
         aria-controls={isOpen ? menuId : undefined}
         onClick={handleToggle}
       >
-        <MoreHorizontal size={18} aria-hidden="true" />
+        <TriggerIcon size={18} aria-hidden="true" />
       </button>
       {position && createPortal(
         <div

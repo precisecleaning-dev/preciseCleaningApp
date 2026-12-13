@@ -1,14 +1,13 @@
 // src/shared/components/DeleteAccountDialog.tsx
 // Diálogo "Delete my account" (lo abre SessionActions). Explica qué se borra y
-// qué conserva la empresa, pide escribir DELETE para que no sea un toque por
-// error, y llama a services/accountService (Cloud Function `deletemyaccount`).
+// qué conserva la empresa, pide escribir el EMAIL de la cuenta para confirmar
+// (pedido de Omar, 12/2026: que no sea un toque por error) y llama a services/accountService (Cloud Function `deletemyaccount`).
 import { useEffect, useId, useState } from 'react';
 import { UserX, X } from 'lucide-react';
-import { deleteMyAccount, getDeleteAccountErrorMessage } from '../../services/accountService';
+import { deleteMyAccount, getDeleteAccountErrorMessage, getMyAccountEmail } from '../../services/accountService';
 import './DeleteAccountDialog.css';
 
-/** Palabra que hay que escribir para confirmar. */
-const CONFIRMATION_WORD = 'DELETE';
+const normalizeEmail = (email: string) => email.trim().toLowerCase();
 
 interface DeleteAccountDialogProps {
   onClose: () => void;
@@ -20,7 +19,9 @@ const DeleteAccountDialog = ({ onClose }: DeleteAccountDialogProps) => {
   const [errorText, setErrorText] = useState('');
   const titleId = useId();
   const inputId = useId();
-  const canDelete = confirmationText.trim().toUpperCase() === CONFIRMATION_WORD && !isDeleting;
+  const accountEmail = getMyAccountEmail();
+  const isEmailConfirmed = accountEmail !== '' && normalizeEmail(confirmationText) === normalizeEmail(accountEmail);
+  const canDelete = isEmailConfirmed && !isDeleting;
 
   // Escape cierra (salvo mientras se borra).
   useEffect(() => {
@@ -74,13 +75,14 @@ const DeleteAccountDialog = ({ onClose }: DeleteAccountDialogProps) => {
             </li>
           </ul>
           <label className="dad-label" htmlFor={inputId}>
-            Type {CONFIRMATION_WORD} to confirm
+            Type your email (<span className="dad-email">{accountEmail}</span>) to confirm
           </label>
           <input
             id={inputId}
             className="dad-input"
-            type="text"
+            type="email"
             autoComplete="off"
+            placeholder="your@email.com"
             value={confirmationText}
             disabled={isDeleting}
             onChange={(event) => setConfirmationText(event.target.value)}

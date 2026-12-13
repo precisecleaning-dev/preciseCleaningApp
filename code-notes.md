@@ -3700,3 +3700,7 @@ top 3 y la fila para agregar tareas: en su lugar un botón "Add Task" que abre e
   contables de la empresa; el diálogo y la página pública lo avisan. El último Administrator activo no puede
   borrarse. Página pública para las tiendas: /delete-account.html (public/, estática; si cambia lo que hace la
   función, actualizar su texto). Sin la función desplegada el botón da error.
+- Menú "My account" (12/2026, pedido de Omar): en la barra de arriba (computadora), Log Out y "Delete my account"
+  van dentro del botón de usuario (ActionMenu con icono; SessionActions). En el menú del teléfono siguen como
+  botones con texto. Para borrar la cuenta hay que escribir el EMAIL de la sesión (antes la palabra DELETE); la
+  página pública /delete-account.html describe esos mismos pasos.

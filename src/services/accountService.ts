@@ -3,8 +3,12 @@
 // Function `deletemyaccount` con la sesión de quien la llama: deja su usuario
 // Inactive y sin datos de contacto, quita su acceso y borra su inicio de sesión
 // (functions/src/deleteAccount.ts). Después se cierra la sesión local.
+import { auth } from '../config/firebase';
 import { callable } from '../config/functions';
 import { logout } from './sessionService';
+
+/** Email de la sesión abierta (el que hay que escribir para confirmar el borrado); '' sin sesión. */
+export const getMyAccountEmail = (): string => auth.currentUser?.email ?? '';
 
 /** Mensaje para la persona cuando la función rechaza el borrado (p. ej. el único Administrator). */
 export const getDeleteAccountErrorMessage = (error: unknown): string => {

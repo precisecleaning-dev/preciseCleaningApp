@@ -2,14 +2,18 @@
 // ⭐ NOTIFICACIONES, "VER COMO OTRO USUARIO", BORRAR MI CUENTA Y LOG OUT — un
 //    solo componente. "Delete my account" lo exigen App Store / Google Play
 //    (DeleteAccountDialog); no se muestra mientras se ve como otra persona.
+//    En la barra (computadora), Log Out y "Delete my account" van DENTRO del
+//    botón de usuario "My account" (pedido de Omar, 12/2026); en el menú del
+//    teléfono siguen como botones con texto.
 //    · variant="bar": fila de iconos arriba a la derecha (computadora). App la
 //      dibuja como una fila propia encima de la vista, así no tapa nada.
 //    · variant="menu": botones con texto en el pie del menú lateral (teléfono).
 // ============================================================================
 import { useState } from 'react';
-import { Bell, Eye, LogOut, UserX } from 'lucide-react';
+import { Bell, Eye, LogOut, User, UserX } from 'lucide-react';
 import NotificationsPanel from '../../components/NotificationsPanel';
 import { logout } from '../../services/sessionService';
+import ActionMenu, { type ActionMenuItem } from './ActionMenu';
 import DeleteAccountDialog from './DeleteAccountDialog';
 import './SessionActions.css';
 
@@ -31,6 +35,14 @@ export default function SessionActions({ variant, updateAvailable, onViewAsUser,
   const handleLogout = async () => {
     if (window.confirm('Are you sure you want to log out?')) await logout(); // borra la caché local y recarga
   };
+
+  // Acciones de la cuenta. Borrarla no aparece mientras se ve como otra persona.
+  const accountItems: ActionMenuItem[] = [
+    { key: 'logout', label: 'Log Out', icon: LogOut, onSelect: handleLogout },
+    ...(isViewingAsUser ? [] : [{
+      key: 'deleteAccount', label: 'Delete my account', icon: UserX, tone: 'danger' as const, onSelect: () => setIsDeleteAccountOpen(true),
+    }]),
+  ];
 
   return (
     <>
@@ -54,22 +66,21 @@ export default function SessionActions({ variant, updateAvailable, onViewAsUser,
             {withText && viewAsText}
           </button>
         )}
-        {!isViewingAsUser && (
-          <button
-            type="button"
-            className="sa-btn"
-            title="Delete my account"
-            aria-label="Delete my account"
-            onClick={() => setIsDeleteAccountOpen(true)}
-          >
-            <UserX size={18} />
-            {withText && 'Delete my account'}
-          </button>
+        {withText ? (
+          accountItems.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              className={`sa-btn${item.key === 'logout' ? ' danger' : ''}`}
+              onClick={item.onSelect}
+            >
+              <item.icon size={18} />
+              {item.label}
+            </button>
+          ))
+        ) : (
+          <ActionMenu label="My account" icon={User} triggerClassName="sa-btn" items={accountItems} />
         )}
-        <button type="button" className="sa-btn danger" title="Log Out" aria-label="Log Out" onClick={handleLogout}>
-          <LogOut size={18} />
-          {withText && 'Log Out'}
-        </button>
       </div>
       <NotificationsPanel open={isNotifOpen} onClose={() => setIsNotifOpen(false)} updateAvailable={!!updateAvailable} />
       {isDeleteAccountOpen && <DeleteAccountDialog onClose={() => setIsDeleteAccountOpen(false)} />}
