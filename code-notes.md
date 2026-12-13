@@ -3692,3 +3692,11 @@ top 3 y la fila para agregar tareas: en su lugar un botón "Add Task" que abre e
 - Houses · fecha del pago de nómina (12/2026, pedido de Omar): un pago NUEVO de la casa ("Register Payment" del
   detalle y del formulario) nace con la Schedule Date de la casa, no con la fecha de hoy; sin Schedule Date, hoy.
   Queda editable. Los pagos ya guardados conservan su fecha.
+- Borrar mi cuenta (12/2026; lo exigen App Store y Google Play para publicar la app móvil): botón "Delete my
+  account" en SessionActions (barra de arriba y menú del teléfono) → DeleteAccountDialog (hay que escribir DELETE)
+  → Cloud Function `deletemyaccount` (functions/src/deleteAccount.ts), que también usará la app móvil. Deja el
+  usuario de system_users Inactive y SIN email ni teléfonos, borra user_access y user_priorities, detiene su sueldo
+  fijo y borra su cuenta de Firebase Auth. NO borra su nombre ni su historial (nómina, casas, tareas): son registros
+  contables de la empresa; el diálogo y la página pública lo avisan. El último Administrator activo no puede
+  borrarse. Página pública para las tiendas: /delete-account.html (public/, estática; si cambia lo que hace la
+  función, actualizar su texto). Sin la función desplegada el botón da error.

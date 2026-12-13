@@ -40,6 +40,9 @@ export interface SystemUser {
    *  sueldo fijo NO van aquí (esta colección la lee cualquier usuario activo):
    *  viven en hourly_rates y fixed_salaries, que solo ve Payroll. */
   payType?: EmployeePayType;
+  /** Cuándo borró el usuario SU cuenta (ISO). Lo escribe la función `deletemyaccount`,
+   *  que además lo deja Inactive y sin email ni teléfonos. */
+  accountDeletedAt?: string;
 }
 
 // ==========================================
