@@ -3704,3 +3704,7 @@ top 3 y la fila para agregar tareas: en su lugar un botón "Add Task" que abre e
   van dentro del botón de usuario (ActionMenu con icono; SessionActions). En el menú del teléfono siguen como
   botones con texto. Para borrar la cuenta hay que escribir el EMAIL de la sesión (antes la palabra DELETE); la
   página pública /delete-account.html describe esos mismos pasos.
+- Task list · pestañas (12/2026, pedido de Omar): "Today" (id `daily`, antes rotulada "Daily") va SIEMPRE primero y
+  es la pestaña con la que abre la lista; se ve aunque no tenga tareas. ALL va SIEMPRE al final. Reemplaza la
+  decisión de 10/2026 (ALL primero). El orden guardado en app_settings/task_list_tabs no se toca:
+  `normalizeTabOrder` lo acomoda al leerlo. La app móvil tiene su propio orden y no cambia con esto.

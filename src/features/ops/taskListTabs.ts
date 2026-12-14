@@ -3,8 +3,8 @@
 // Pestañas de la lista del Task list: nombres, orden de fábrica, el orden que
 // guardó quien edita Task List (app_settings/task_list_tabs) y qué tareas van
 // en cada una:
-//   · Overdue, Daily (vencen hoy, también las diarias), This week, Later,
-//     No date: por vencimiento (taskSectionOf). Una diaria de otro día no
+//   · Overdue, Today (id `daily`: vencen hoy, también las diarias), This week,
+//     Later, No date: por vencimiento (taskSectionOf). Una diaria de otro día no
 //     sale hasta su día.
 //   · Needs Approval: las que yo tengo que aprobar y las de la lista que
 //     esperan un OK (por enviar, enviadas o con cambios pedidos).
@@ -23,7 +23,7 @@ export type OpenTaskTabId = Exclude<TaskListTabId, 'done'>;
 
 export const TASK_LIST_TAB_LABEL: Record<TaskListTabId, string> = {
   overdue: 'Overdue',
-  daily: 'Daily',
+  daily: 'Today',
   approval: 'Needs Approval',
   week: 'This week',
   later: 'Later',
@@ -32,24 +32,31 @@ export const TASK_LIST_TAB_LABEL: Record<TaskListTabId, string> = {
   done: 'Done',
 };
 
-/** ALL va SIEMPRE primero, se elija el orden que se elija (pedido de Omar, 10/2026). */
-export const FIRST_TAB: TaskListTabId = 'all';
+/**
+ * Today va SIEMPRE primero (es la pestaña con la que abre la lista) y ALL
+ * SIEMPRE al final, se elija el orden que se elija. Pedido de Omar, 12/2026;
+ * antes ALL era la primera (10/2026).
+ */
+export const FIRST_TAB: TaskListTabId = 'daily';
+export const LAST_TAB: TaskListTabId = 'all';
 
-/** Orden de fábrica: ALL, luego las vencidas, las de hoy y las que esperan un OK. */
-export const DEFAULT_TAB_ORDER: TaskListTabId[] = ['all', 'overdue', 'daily', 'approval', 'week', 'later', 'nodate', 'done'];
+const isFixedTab = (tabId: TaskListTabId) => tabId === FIRST_TAB || tabId === LAST_TAB;
 
-/** Se ven aunque no tengan tareas (las demás solo con tareas). */
-const ALWAYS_VISIBLE_TABS: TaskListTabId[] = ['all', 'done'];
+/** Orden de fábrica: las de hoy, las vencidas, las que esperan un OK… y ALL al final. */
+export const DEFAULT_TAB_ORDER: TaskListTabId[] = ['daily', 'overdue', 'approval', 'week', 'later', 'nodate', 'done', 'all'];
+
+/** Se ven aunque no tengan tareas (las demás solo con tareas). Today también: es la pestaña inicial. */
+const ALWAYS_VISIBLE_TABS: TaskListTabId[] = ['daily', 'all', 'done'];
 
 const isTaskListTabId = (value: unknown): value is TaskListTabId =>
   DEFAULT_TAB_ORDER.includes(value as TaskListTabId);
 
-/** El orden guardado con ALL primero, sin pestañas desconocidas ni repetidas;
- *  las que falten (p. ej. una pestaña nueva) van al final en el orden de fábrica. */
+/** El orden guardado con Today primero y ALL al final, sin pestañas desconocidas ni
+ *  repetidas; las que falten (p. ej. una pestaña nueva) van antes de ALL, en el orden de fábrica. */
 export const normalizeTabOrder = (savedTabOrder: readonly unknown[] | null | undefined): TaskListTabId[] => {
-  const knownTabs = (savedTabOrder ?? []).filter(isTaskListTabId).filter((tabId) => tabId !== FIRST_TAB);
-  const uniqueTabs = [FIRST_TAB, ...new Set(knownTabs)];
-  return [...uniqueTabs, ...DEFAULT_TAB_ORDER.filter((tabId) => !uniqueTabs.includes(tabId))];
+  const savedMiddleTabs = [...new Set((savedTabOrder ?? []).filter(isTaskListTabId))].filter((tabId) => !isFixedTab(tabId));
+  const missingMiddleTabs = DEFAULT_TAB_ORDER.filter((tabId) => !isFixedTab(tabId) && !savedMiddleTabs.includes(tabId));
+  return [FIRST_TAB, ...savedMiddleTabs, ...missingMiddleTabs, LAST_TAB];
 };
 
 /** Tareas de cada pestaña abierta, de la más reciente a la más vieja. `tasksToApprove` son las que

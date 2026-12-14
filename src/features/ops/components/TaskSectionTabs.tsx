@@ -1,5 +1,5 @@
-// Pestañas de la lista (Overdue · Daily · Needs Approval · This week · Later ·
-// No date · ALL · Done) en el orden que eligió quien edita Task List. Cada una
+// Pestañas de la lista (Today · Overdue · Needs Approval · This week · Later ·
+// No date · Done · ALL) en el orden que eligió quien edita Task List. Cada una
 // con su total; "Done" sin total (se pide por páginas al abrirla). Quien puede
 // cambiar el orden ve al final el botón para hacerlo.
 import { CheckCircle2, SlidersHorizontal } from 'lucide-react';
