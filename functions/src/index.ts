@@ -23,6 +23,9 @@
    9) createrecurringhouses  (scheduled) : cada 15 minutos crea la orden de la
       siguiente visita de las casas recurrentes, a la hora de Texas elegida en
       el campo Repeat de la casa (recurringHouses.ts).
+  10) deletemyaccount        (callable)  : el usuario borra SU cuenta (exigencia
+      de App Store / Google Play); la usan la web y la app móvil
+      (deleteAccount.ts).
 
    AUTENTICACIÓN — OAuth de usuario con refresh token
    La cuenta account@precisecleaningtx.com autoriza la app UNA SOLA VEZ desde
@@ -59,6 +62,7 @@ export {
 export { sendinvoiceemail } from "./invoiceEmail";
 export { createfixedpayroll } from "./fixedPayroll";
 export { createrecurringhouses } from "./recurringHouses";
+export { deletemyaccount } from "./deleteAccount";
 
 admin.initializeApp();
 const db = admin.firestore();
