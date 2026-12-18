@@ -19,7 +19,7 @@ import type { ChecklistRecord, Property, SystemUser } from "../../../types/index
 import { useLiveData } from "../../../shared/data/liveCollections";
 import { isDeviceOffline } from "../../../shared/utils/connectivity";
 import { formatTime, todayIso } from "../../../utils/dateFormat";
-import { isActiveTask, sortPlacesByOrder } from "../../../utils/qcCatalog";
+import { isActiveTask, placesOfChecklist, sortPlacesByOrder } from "../../../utils/qcCatalog";
 
 interface ChecklistModalProps {
   property: Property;
@@ -44,7 +44,8 @@ const ChecklistModal = ({
   const allPlaces = useLiveData("places");
   const allTasks = useLiveData("tasks");
   const activeTasks = useMemo(() => allTasks.filter(isActiveTask), [allTasks]);
-  const sortedPlaces = useMemo(() => sortPlacesByOrder(allPlaces), [allPlaces]);
+  // Solo el checklist normal: las áreas de Carpet son de la inspección de Quality Check.
+  const sortedPlaces = useMemo(() => sortPlacesByOrder(placesOfChecklist(allPlaces, 'normal')), [allPlaces]);
   const placesWithTasks = sortedPlaces.filter((place) => activeTasks.some((task) => task.placeId === place.id));
   // ⭐ Áreas disponibles: si la casa define sus propias áreas (qcPlaces) se
   //    respetan; si no, todas las que tengan tareas configuradas (mismo criterio

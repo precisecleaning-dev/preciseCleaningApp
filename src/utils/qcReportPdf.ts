@@ -1,8 +1,9 @@
-import type { QcFormData } from '../types/index';
+import type { QcChecklistType, QcFormData } from '../types/index';
 import { escapeHtml } from './escapeHtml';
 import { computeQCScore } from './qcScore';
 import { formatDate } from './dateFormat';
 import { GENERAL_SLOT, GENERAL_SLOT_NAME } from '../features/quality-check/qcForm';
+import { compareTasksByOrder, placeChecklistType } from './qcCatalog';
 
 // ============================================================================
 // ⭐ GENERADOR DEL PDF DE QUALITY CHECK — extraído de QualityCheckView.tsx para
@@ -10,10 +11,20 @@ import { GENERAL_SLOT, GENERAL_SLOT_NAME } from '../features/quality-check/qcFor
 //    La vista que lo llama aporta el contexto: catálogos (places/tasks), branding
 //    de la empresa y los nombres ya resueltos de cliente y equipo.
 //    El flujo anti "PDF en blanco" (ventana síncrona + Blob URL) vive aquí.
+//
+//    REPORTE DE CARPET (12/2026): si la inspección tiene respuestas en áreas del
+//    checklist de Carpet, el mismo generador arma el documento "Carpet Cleaning
+//    Quality Check Report": otro título, lo que se revisa bajo cada tarea,
+//    resultados Pass / Fail / N/A, tarjeta de N/A y el bloque Sign-off. Se
+//    decide por los DATOS (no por un parámetro) para que los tres lugares que
+//    llaman al generador no tengan que saber qué checklist se usó.
 // ============================================================================
 
-export interface QCPdfPlace { id: string; name: string }
-export interface QCPdfTask { id: string; placeId: string; name: string }
+export interface QCPdfPlace { id: string; name: string; checklist?: QcChecklistType }
+export interface QCPdfTask { id: string; placeId: string; name: string; description?: string; sortOrder?: number; archived?: boolean }
+
+/** Texto del resultado de una tarea en el reporte de Carpet. */
+const CARPET_RESULT_LABEL: Record<string, string> = { Yes: 'Pass', No: 'Fail', 'N/A': 'N/A' };
 export interface QCPdfBranding { name: string; address?: string; logo?: string; email?: string }
 
 
@@ -62,6 +73,9 @@ export const exportQCReportPDF = async (args: {
     const brandInitials = (branding.name || 'PC').split(/\s+/).filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'PC';
     const returnHtml = args.returnHtml === true;
     const placesWithData = collectPlacesWithData(places, qcDataObj);
+    // ¿Reporte de Carpet? Sí, si alguna área de Carpet tiene tareas respondidas.
+    const isCarpetReport = placesWithData.some((placeData) =>
+      placeChecklistType(placeData.place) === 'carpet' && Object.keys(placeData.tasksData).length > 0);
 
     // ⭐ FIX PDF EN BLANCO: la ventana se abre SÍNCRONA (dentro del gesto del clic,
     //    antes del trabajo async de imágenes) con un placeholder; al terminar se le
@@ -135,11 +149,47 @@ export const exportQCReportPDF = async (args: {
       // ⭐ El % ahora se calcula en un util compartido (src/utils/qcScore.ts) para
       //    que la vista pueda GUARDARLO en el registro y mostrarlo en la lista sin
       //    tener que regenerar el PDF. La formula es la misma de siempre.
-      const { yesCount, noCount, passRate, hasData, verdict, verdictClass } =
+      const { yesCount, noCount, naCount, passRate, hasData, verdict: scoreVerdict, verdictClass } =
         computeQCScore(args.qcData, tasks);
+      const verdict = isCarpetReport && !hasData ? 'Not started' : scoreVerdict;
+      // Textos que cambian en el reporte de Carpet.
+      const reportTitle = isCarpetReport ? 'Carpet Cleaning Quality Check Report' : 'Quality Check Report';
+      const reportTag = isCarpetReport ? 'Carpet Quality Check' : 'Quality Check Report';
+      const clientLabel = isCarpetReport ? 'Client / Property Manager' : 'Client';
+      const teamLabel = isCarpetReport ? 'Team / Technician' : 'Team';
+      const lastSummaryCardHtml = isCarpetReport
+        ? `<div class="summary-num">${naCount}</div><div class="summary-lbl">N/A Tasks</div>`
+        : `<div class="summary-num">${avgScore ? avgScore.toFixed(1) : '—'}<span class="summary-sm">${avgScore ? ' /3' : ''}</span></div>
+                  <div class="summary-lbl">Avg. Score</div>`;
+      // Sign-off (solo Carpet): nombres llenos, firmas en blanco para firmar en
+      // papel. "Recall needed" sale del checklist, igual que el aviso del panel:
+      // con alguna tarea en Fail hace falta volver.
+      const recallNeededText = (() => {
+        if (!hasData) return '—';
+        return noCount > 0 ? 'Yes' : 'No';
+      })();
+      const signOffHtml = isCarpetReport ? `
+              <section class="place-section signoff">
+                <div class="place-header"><h2>Sign-off</h2></div>
+                <div class="place-body">
+                  <div class="signoff-grid">
+                    <div class="signoff-item"><span class="info-k">Inspector Name</span><span class="info-v">${inspector}</span></div>
+                    <div class="signoff-item"><span class="info-k">Technician Name</span><span class="info-v">${teamName}</span></div>
+                    <div class="signoff-item"><span class="info-k">Inspector Signature</span><span class="signoff-line"></span></div>
+                    <div class="signoff-item"><span class="info-k">Technician Signature</span><span class="signoff-line"></span></div>
+                    <div class="signoff-item"><span class="info-k">Recall Needed</span><span class="info-v">${recallNeededText}</span></div>
+                    <div class="signoff-item"><span class="info-k">Recall Date (within 24 hours)</span><span class="signoff-line short"></span></div>
+                  </div>
+                </div>
+              </section>
+      ` : '';
 
       const placeSections = placesWithBase64.map(pd => {
-        const placeTasks = tasks.filter(t => t.placeId === pd.place.id);
+        // Carpet: en el orden del checklist y sin las tareas archivadas que nadie respondió.
+        const allPlaceTasks = tasks.filter(t => t.placeId === pd.place.id);
+        const placeTasks = isCarpetReport
+          ? allPlaceTasks.filter(t => t.archived !== true || pd.tasksData[t.id] !== undefined).sort(compareTasksByOrder)
+          : allPlaceTasks;
         const tasksHtml = placeTasks.length > 0 ? `
           <table class="tasks-table">
             <thead>
@@ -149,10 +199,14 @@ export const exportQCReportPDF = async (args: {
               ${placeTasks.map(t => {
                 const val = pd.tasksData[t.id];
                 const cls = val === 'Yes' ? 'yes' : val === 'No' ? 'no' : 'na';
+                const resultText = isCarpetReport ? (CARPET_RESULT_LABEL[val] ?? '—') : (val || 'N/A');
+                const descriptionHtml = isCarpetReport && t.description
+                  ? `<div class="task-desc">${escapeHtml(t.description)}</div>`
+                  : '';
                 return `
                   <tr>
-                    <td>${escapeHtml(t.name)}</td>
-                    <td style="text-align:right;"><span class="result-pill ${cls}">${val || 'N/A'}</span></td>
+                    <td>${escapeHtml(t.name)}${descriptionHtml}</td>
+                    <td style="text-align:right;"><span class="result-pill ${cls}">${escapeHtml(resultText)}</span></td>
                   </tr>
                 `;
               }).join('')}
@@ -215,7 +269,7 @@ export const exportQCReportPDF = async (args: {
         <html>
           <head>
             <meta charset="UTF-8" />
-            <title>Quality Check Report - ${clientName}</title>
+            <title>${reportTitle} - ${clientName}</title>
             <style>
               * { box-sizing: border-box; margin: 0; padding: 0; }
               body {
@@ -297,6 +351,12 @@ export const exportQCReportPDF = async (args: {
               .result-pill.yes { background: #d1fae5; color: #047857; }
               .result-pill.no { background: #fee2e2; color: #b91c1c; }
               .result-pill.na { background: #f1f5f9; color: #94a3b8; }
+              .task-desc { color: #64748b; font-size: 11.5px; margin-top: 2px; }
+              .signoff-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px 28px; }
+              .signoff-item { display: flex; flex-direction: column; gap: 6px; min-height: 44px; }
+              .signoff-line { border-bottom: 1px solid #0f172a; display: block; height: 26px; }
+              .signoff-line.short { max-width: 180px; }
+              .place-section.signoff { page-break-inside: avoid; }
               .notes-block { background: #f8fafc; padding: 14px 16px; border-left: 3px solid #1e40af; border-radius: 6px; font-size: 13px; color: #334155; margin-bottom: 16px; }
               .notes-label { font-size: 11px; font-weight: 700; color: #1e40af; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 6px; }
               .notes-text { white-space: pre-line; line-height: 1.6; }
@@ -341,10 +401,10 @@ export const exportQCReportPDF = async (args: {
                     <div class="logo-subtitle">${branding.address || 'Professional Cleaning Services'}</div>
                   </div>
                 </div>
-                <div class="doc-tag">Quality Check Report</div>
+                <div class="doc-tag">${reportTag}</div>
               </div>
 
-              <h1 class="report-title">Quality Check Report</h1>
+              <h1 class="report-title">${reportTitle}</h1>
               <div class="report-sub">Detailed inspection summary &amp; photographic evidence</div>
 
               <div class="result-banner ${verdictClass}">
@@ -359,9 +419,9 @@ export const exportQCReportPDF = async (args: {
               </div>
 
               <div class="info-grid">
-                <div class="info-item"><span class="info-k">Client</span><span class="info-v">${clientName}</span></div>
+                <div class="info-item"><span class="info-k">${clientLabel}</span><span class="info-v">${clientName}</span></div>
                 <div class="info-item"><span class="info-k">Address</span><span class="info-v">${escapeHtml(house.address || '—')}</span></div>
-                <div class="info-item"><span class="info-k">Team</span><span class="info-v">${teamName}</span></div>
+                <div class="info-item"><span class="info-k">${teamLabel}</span><span class="info-v">${teamName}</span></div>
                 <div class="info-item"><span class="info-k">Inspector</span><span class="info-v">${inspector}</span></div>
                 <div class="info-item"><span class="info-k">Date</span><span class="info-v">${date}</span></div>
                 <div class="info-item"><span class="info-k">Areas Inspected</span><span class="info-v">${placesWithBase64.length}</span></div>
@@ -369,7 +429,7 @@ export const exportQCReportPDF = async (args: {
 
               <div class="summary">
                 <div class="summary-card">
-                  <div class="summary-num">${passRate}%</div>
+                  <div class="summary-num">${isCarpetReport && !hasData ? '—' : passRate + '%'}</div>
                   <div class="summary-lbl">Pass Rate</div>
                 </div>
                 <div class="summary-card">
@@ -381,12 +441,12 @@ export const exportQCReportPDF = async (args: {
                   <div class="summary-lbl">Failed Tasks</div>
                 </div>
                 <div class="summary-card">
-                  <div class="summary-num">${avgScore ? avgScore.toFixed(1) : '—'}<span class="summary-sm">${avgScore ? ' /3' : ''}</span></div>
-                  <div class="summary-lbl">Avg. Score</div>
+                  ${lastSummaryCardHtml}
                 </div>
               </div>
 
               ${placeSections}
+              ${signOffHtml}
 
               <div class="footer">
                 ${branding.name}${branding.address ? ' • ' + branding.address : ''} • Generated on ${date}

@@ -21,6 +21,8 @@ interface QCScoreResult {
   yesCount: number;
   /** Tareas marcadas "No". */
   noCount: number;
+  /** Tareas marcadas "N/A" (checklist de Carpet): no cuentan para el %. */
+  naCount: number;
   /** Yes + No (las no respondidas quedan fuera). */
   totalAnswered: number;
   /** Porcentaje 0–100, redondeado. 0 si no hay nada respondido. */
@@ -46,6 +48,7 @@ export const computeQCScore = (
 ): QCScoreResult => {
   let yesCount = 0;
   let noCount = 0;
+  let naCount = 0;
 
   Object.entries(qcData || {}).forEach(([placeId, raw]) => {
     const entry = raw as { tasks?: Record<string, string> } | undefined;
@@ -59,6 +62,7 @@ export const computeQCScore = (
         const v = answers[t.id];
         if (v === 'Yes') yesCount++;
         else if (v === 'No') noCount++;
+        else if (v === 'N/A') naCount++;
       });
   });
 
@@ -75,7 +79,7 @@ export const computeQCScore = (
     : passRate >= 90 ? 'pass'
       : passRate >= 75 ? 'mid' : 'low';
 
-  return { yesCount, noCount, totalAnswered, passRate, hasData, verdict, verdictClass };
+  return { yesCount, noCount, naCount, totalAnswered, passRate, hasData, verdict, verdictClass };
 };
 
 /** Color del chip de resultado según el porcentaje (mismos cortes que el PDF). */

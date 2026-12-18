@@ -17,7 +17,8 @@
 //   · OFFICE_SLOT   → "Photos for office" (solo oficina, nunca en el PDF).
 // Los demás campos van en el documento de `quality_checks` (QcExtras).
 // ============================================================================
-import type { QcFormData } from '../../types/index';
+import type { HouseServiceType, Place, QcChecklistType, QcFormData } from '../../types/index';
+import { placeChecklistType } from '../../utils/qcCatalog';
 
 export const GENERAL_SLOT = '__general';
 export const OFFICE_SLOT = '__office';
@@ -46,6 +47,8 @@ export interface QcExtras {
 export interface QcSectionTask {
   id: string;
   name: string;
+  /** Qué se revisa; sale bajo el nombre. '' o sin valor = no se muestra. */
+  description?: string;
 }
 
 /** Un área del checklist (Porch, Rooms…) con sus tareas activas. */
@@ -53,9 +56,44 @@ export interface QcSection {
   id: string;
   name: string;
   tasks: QcSectionTask[];
+  /** Sus tareas se pueden marcar N/A (checklist de Carpet). */
+  allowsNotApplicable?: boolean;
 }
 
-export type QcAnswer = 'Yes' | 'No';
+/** Respuesta de una tarea: Pass = 'Yes', Fail = 'No' y, en el checklist de
+ *  Carpet, 'N/A' (no aplica: no cuenta para el puntaje). */
+export type QcAnswer = 'Yes' | 'No' | 'N/A';
+export const NOT_APPLICABLE_ANSWER: QcAnswer = 'N/A';
+
+/** Checklists que le tocan a una casa según su Service Type: el de Carpet si
+ *  tiene "Carpet" y el normal si tiene otro tipo o ninguno. Con los dos, el
+ *  inspector elige. `availableTypes` = los que tienen áreas con tareas: un
+ *  checklist sin cargar no se ofrece (queda el normal). */
+export function checklistTypesForHouse(
+  serviceTypes: readonly HouseServiceType[] | undefined,
+  availableTypes: ReadonlySet<QcChecklistType>,
+): QcChecklistType[] {
+  const houseTypes = serviceTypes ?? [];
+  const wantsCarpet = houseTypes.includes('Carpet');
+  const wantsNormal = houseTypes.length === 0 || houseTypes.some((serviceType) => serviceType !== 'Carpet');
+  const wantedTypes: QcChecklistType[] = [
+    ...(wantsNormal ? ['normal' as const] : []),
+    ...(wantsCarpet ? ['carpet' as const] : []),
+  ];
+  const offeredTypes = wantedTypes.filter((checklistType) => availableTypes.has(checklistType));
+  return offeredTypes.length > 0 ? offeredTypes : ['normal'];
+}
+
+/** Checklist de un QC que se reabre: el guardado; si es de antes de que se
+ *  guardara, el de Carpet solo si tiene respuestas en un área de Carpet. */
+export function checklistTypeOfSavedQc(
+  savedType: QcChecklistType | undefined, qcData: QcFormData, places: readonly Place[],
+): QcChecklistType {
+  if (savedType) return savedType;
+  const hasCarpetAnswers = places.some((place) =>
+    placeChecklistType(place) === 'carpet' && Object.keys(qcData[place.id]?.tasks ?? {}).length > 0);
+  return hasCarpetAnswers ? 'carpet' : 'normal';
+}
 
 /** Línea que marcar Fail agrega a la nota del área: "Fail Baseboards". */
 export const failNoteLine = (taskName: string): string => `Fail ${taskName}`;
@@ -116,17 +154,19 @@ export function qcDataWithFailNotes(qcData: QcFormData, taskNameById: ReadonlyMa
   }));
 }
 
-/** Conteo del checklist: aprobadas, falladas, respondidas y total de tareas. */
+/** Conteo del checklist: aprobadas, falladas, respondidas (Pass + Fail), las
+ *  marcadas N/A y el total de tareas que SÍ aplican (sin las N/A). */
 export function checklistTotals(sections: QcSection[], answers: Record<string, Record<string, string> | undefined>) {
-  let passed = 0, failed = 0, total = 0;
+  let passed = 0, failed = 0, notApplicable = 0, taskCount = 0;
   const failedNames: string[] = [];
   sections.forEach((s) => {
     s.tasks.forEach((t) => {
-      total++;
+      taskCount++;
       const v = answers[s.id]?.[t.id];
       if (v === 'Yes') passed++;
       else if (v === 'No') { failed++; failedNames.push(t.name); }
+      else if (v === NOT_APPLICABLE_ANSWER) notApplicable++;
     });
   });
-  return { passed, failed, answered: passed + failed, total, failedNames };
+  return { passed, failed, notApplicable, answered: passed + failed, total: taskCount - notApplicable, failedNames };
 }

@@ -1,0 +1,38 @@
+/* Panel "Datos de prueba para las tiendas" (pestaña Data Import). Reutiliza las
+   clases di-* de DataImportView.css; aquí va solo lo propio del panel. */
+.ddp-card { background: linear-gradient(180deg, #fffbeb, #ffffff); border-color: #fde68a; }
+.ddp-title-icon { color: #b45309; }
+
+.ddp-field { margin-bottom: 14px; min-width: 0; }
+.ddp-grid { display: grid; gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.ddp-users { background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; display: grid; gap: 2px 12px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); max-height: 190px; overflow-y: auto; padding: 8px 10px; }
+.ddp-user { align-items: center; color: #0f172a; cursor: pointer; display: flex; font-size: 0.825rem; gap: 8px; min-height: 30px; min-width: 0; }
+.ddp-user span { min-width: 0; overflow-wrap: anywhere; }
+.ddp-user input { cursor: pointer; flex-shrink: 0; height: 16px; min-height: 0; width: 16px; }
+
+.ddp-summary { color: #475569; font-size: 0.8rem; margin: 0 0 12px 0; }
+.ddp-actions { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; }
+
+.ddp-existing { border-top: 1px solid #fde68a; margin-top: 16px; padding-top: 14px; }
+.ddp-existing-text { color: #0f172a; font-size: 0.8rem; font-weight: 600; margin: 0 0 10px 0; }
+
+.ddp-btn-danger { align-items: center; background-color: #dc2626; border: 1px solid #dc2626; border-radius: 7px; color: #ffffff; cursor: pointer; display: flex; font-size: 0.825rem; font-weight: 500; gap: 6px; padding: 8px 16px; transition: all 0.15s; }
+.ddp-btn-danger:hover { background-color: #b91c1c; }
+.ddp-btn-danger:disabled { cursor: not-allowed; opacity: 0.4; }
+.ddp-btn-danger.outline { background-color: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+.ddp-btn-danger.outline:hover { background-color: #fee2e2; }
+
+.ddp-message { border-radius: 6px; font-size: 0.8rem; margin: 14px 0 0 0; padding: 9px 12px; }
+.ddp-message.error { background-color: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; }
+.ddp-message.success { background-color: #ecfdf5; border: 1px solid #a7f3d0; color: #047857; }
+
+.ddp-spin { animation: ddp-spin 0.9s linear infinite; }
+@keyframes ddp-spin { to { transform: rotate(360deg); } }
+
+@media (max-width: 900px) {
+  .ddp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 480px) {
+  .ddp-grid { grid-template-columns: minmax(0, 1fr); }
+}

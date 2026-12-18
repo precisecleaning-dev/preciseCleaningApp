@@ -3708,3 +3708,35 @@ top 3 y la fila para agregar tareas: en su lugar un botón "Add Task" que abre e
   es la pestaña con la que abre la lista; se ve aunque no tenga tareas. ALL va SIEMPRE al final. Reemplaza la
   decisión de 10/2026 (ALL primero). El orden guardado en app_settings/task_list_tabs no se toca:
   `normalizeTabOrder` lo acomoda al leerlo. La app móvil tiene su propio orden y no cambia con esto.
+- Datos de prueba para las tiendas (12/2026, para la revisión de App Store y Google Play): panel en
+  Data Import (features/demo-data). Crea clientes, casas, proyectos y tareas en las colecciones REALES con el campo
+  `demoBatch: 'store-review'`; ese campo es lo único que los distingue y por él los borra "Borrar todos los datos de
+  prueba". No quitar ni renombrar el campo mientras queden registros de prueba: dejarían de poder borrarse en bloque.
+  Aquí SÍ se borran casas con delete (no van a la papelera, no son trabajo real); junto con cada casa de prueba se
+  borran sus pagos, servicios cobrados, historial de status y reportes de QC. Lo que el revisor cree por su cuenta
+  (tareas nuevas, fotos en Storage) no lleva la marca y no se borra. Reglas de Firestore sin probar con este panel.
+- Datos de prueba · status múltiples (12/2026, pedido de Jesús): el status de las casas de prueba es selección
+  múltiple (casillas). Las casas se reparten por turnos entre los status marcados, en el orden del catálogo, para
+  que el revisor vea casas en distintos estados. Arranca marcado el status de una casa nueva.
+- Datos de prueba · que no se vean de prueba (12/2026, pedido de Jesús para la revisión de las tiendas): los clientes,
+  direcciones, notas y proyectos ya NO dicen "Demo" ni "Sample": se ven como trabajo normal (clientes y calles
+  inventados). Lo único que los distingue es el campo oculto `demoBatch`, y por él se siguen borrando todos. Riesgo
+  aceptado: la oficina los ve mezclados con lo real en Houses y reportes; por eso se asignan solo a las cuentas de
+  prueba. Más contenido: 2 tareas por día y 3 proyectos; máximo de casas por día subido de 5 a 20.
+- Datos de prueba · proceso normal de trabajo (12/2026, pedido de Jesús): cada casa de prueba nace con un pago de
+  nómina por empleado asignado (colección payroll, con `demoBatch`). Regla única por FECHA: lo anterior a hoy ya se
+  trabajó → pago Paid (paidAt = día de la casa) y tarea hecha; lo de hoy en adelante → pago Pending y tarea abierta.
+  Por eso el primer día arranca 4 días atrás. Los status marcados se aplican como pipeline: las casas más antiguas
+  quedan en el status más avanzado y las más lejanas en el primero. teamId va vacío A PROPÓSITO: la app móvil también
+  muestra las casas por equipo, y con un equipo real las verían sus limpiadores de verdad.
+- Datos de prueba · jornada creíble (12/2026, pedido de Jesús tras ver 219 casas y 127 "Today" en la app): la app
+  móvil decide el avance por `employeeStartedAt` / `employeeFinishedAt`, NO por el status; sin esas marcas toda casa
+  pasada sale "Overdue" en Today. Ahora las casas anteriores a hoy nacen terminadas, hoy hay una terminada, UNA en
+  curso y el resto sin empezar, y las futuras sin empezar. Volumen de un equipo real: máximo 6 casas por día (antes
+  20), uno de cada tres días una menos y sin domingos. El status sale del avance: sin empezar → primer status
+  marcado; en curso → "In progress" si se marcó; terminadas → los status posteriores, las más antiguas en el último.
+  La foto es del día en que se crean: no avanza sola. Para la revisión conviene borrarlos y crearlos de nuevo.
+- Datos de prueba · usuarios por email (12/2026, pedido de Jesús): la lista de empleados muestra el EMAIL (único; había
+  dos "Jesus Molero" indistinguibles) y trae a todos los usuarios activos con la regla del resto de la app
+  (`status !== 'Inactive'`: incluye invitados pendientes y usuarios sin el campo). En los registros se sigue
+  guardando el nombre.

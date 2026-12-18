@@ -4,7 +4,7 @@
 // su nota (QcSectionNotes: llega armada, como las fotos).
 import type { ReactNode } from 'react';
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight } from 'lucide-react';
-import type { QcAnswer, QcSection, QcSectionTask } from '../qcForm';
+import { NOT_APPLICABLE_ANSWER, type QcAnswer, type QcSection, type QcSectionTask } from '../qcForm';
 import QcAddTaskForm from './QcAddTaskForm';
 import QcChecklistTaskRow from './QcChecklistTaskRow';
 
@@ -42,9 +42,11 @@ const QcChecklistSection = ({
 }: QcChecklistSectionProps) => {
   const passedCount = section.tasks.filter((task) => sectionAnswers[task.id] === 'Yes').length;
   const failedCount = section.tasks.filter((task) => sectionAnswers[task.id] === 'No').length;
+  // Las tareas marcadas N/A no aplican: no cuentan en el total del área.
+  const applicableCount = section.tasks.filter((task) => sectionAnswers[task.id] !== NOT_APPLICABLE_ANSWER).length;
   const countTone = (() => {
     if (failedCount > 0) return 'bad';
-    return passedCount === section.tasks.length ? 'ok' : 'muted';
+    return passedCount === applicableCount ? 'ok' : 'muted';
   })();
   const showMoveButtons = isEditingChecklist && canEditTasks;
   const sectionBodyId = `qcl-section-${section.id}`;
@@ -61,7 +63,7 @@ const QcChecklistSection = ({
         >
           {isCollapsed ? <ChevronRight size={16} /> : <ChevronDown size={16} />}
           <h4 className="qcl-name">{section.name}</h4>
-          <span className={`qcl-count ${countTone}`}>{passedCount}/{section.tasks.length}</span>
+          <span className={`qcl-count ${countTone}`}>{passedCount}/{applicableCount}</span>
         </button>
         {showMoveButtons && (
           <span className="qcl-move">
@@ -95,6 +97,7 @@ const QcChecklistSection = ({
                 key={task.id}
                 task={task}
                 answer={sectionAnswers[task.id]}
+                allowsNotApplicable={section.allowsNotApplicable === true}
                 isEditingChecklist={isEditingChecklist}
                 canRenameTask={canEditTasks}
                 canRemoveTask={canRemoveTasks}

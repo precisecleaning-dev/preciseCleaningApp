@@ -168,6 +168,21 @@
   font-weight: 700;
   cursor: pointer;
 }
+.qcd-choice {
+  background: #fff;
+  border: 1px solid #e3e7ef;
+  border-radius: 10px;
+  color: #334155;
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  height: 44px;
+}
+.qcd-choice.on { background: #eef2ff; border: 2px solid #1d3fcf; color: #1d3fcf; }
+.qcd-choice:hover { border-color: #94a3b8; }
+.qcd-choice.on:hover { border-color: #1d3fcf; }
+.qcd-choice:disabled { cursor: default; opacity: 0.5; }
 .qcd-result.invoice { color: #047857; }
 .qcd-result.recall { color: #b91c1c; }
 .qcd-result.invoice.on { border: 2px solid #047857; background: #ecfdf5; }

@@ -11,6 +11,8 @@ import { collection, doc, writeBatch } from 'firebase/firestore';
 import { clearMemoryCache } from '../shared/utils/memoryCache';
 import './DataImportView.css';
 import MenuButton from '../shared/components/MenuButton';
+import DemoDataPanel from '../features/demo-data/components/DemoDataPanel';
+import type { SystemUser } from '../types/index';
 
 type FieldType = 'string' | 'number' | 'boolean' | 'date' | 'array' | 'skip';
 
@@ -231,10 +233,11 @@ interface ImportProgress {
 }
 
 interface DataImportViewProps {
+  currentUser: SystemUser | null;
   onOpenMenu: () => void;
 }
 
-export default function DataImportView({ onOpenMenu }: DataImportViewProps) {
+export default function DataImportView({ currentUser, onOpenMenu }: DataImportViewProps) {
   const [step, setStep] = useState<Step>('upload');
   const [csvFile, setCsvFile] = useState<File | null>(null);
   const [csvData, setCsvData] = useState<CsvRow[]>([]);
@@ -705,6 +708,8 @@ export default function DataImportView({ onOpenMenu }: DataImportViewProps) {
           </p>
         )}
       </div>
+
+      <DemoDataPanel currentUser={currentUser} />
 
       {/* PROGRESS BAR */}
       <div className="di-card spaced di-steps-bar">

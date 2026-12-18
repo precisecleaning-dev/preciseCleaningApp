@@ -203,7 +203,7 @@ const AppTabContent = ({
         return <UsersView {...sessionProps} roles={roles} />;
       case 'data_import':
         // SuperAdmin o rol con permiso "Data Import" (el Sidebar usa la misma regla).
-        return canViewDataImport && <DataImportView onOpenMenu={onOpenMenu} />;
+        return canViewDataImport && <DataImportView currentUser={currentUser} onOpenMenu={onOpenMenu} />;
       default: {
         // Una pestaña nueva sin su case no compila (en vez de salir en blanco).
         const unhandledTab: never = activeTab;

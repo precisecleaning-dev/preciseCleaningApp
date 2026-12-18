@@ -1,14 +1,17 @@
-// Una tarea del checklist. Normal: nombre y botones Pass / Fail (tocar el ya
-// marcado lo deja sin responder). En "Edit checklist": el nombre se puede
+// Una tarea del checklist. Normal: nombre (con lo que se revisa, si lo tiene) y
+// botones Pass / Fail, más N/A en el checklist de Carpet (tocar el ya marcado
+// lo deja sin responder). En "Edit checklist": el nombre se puede
 // cambiar (se guarda al salir del campo o con Enter) y la tarea se puede quitar.
 import { useState, type KeyboardEvent } from 'react';
 import { Trash2 } from 'lucide-react';
 import { MAX_CHECKLIST_TASK_NAME_LENGTH } from '../../../services/settingsTasksService';
-import type { QcAnswer, QcSectionTask } from '../qcForm';
+import { NOT_APPLICABLE_ANSWER, type QcAnswer, type QcSectionTask } from '../qcForm';
 
 interface QcChecklistTaskRowProps {
   task: QcSectionTask;
   answer: string | undefined;
+  /** Muestra el botón N/A (checklist de Carpet). */
+  allowsNotApplicable: boolean;
   isEditingChecklist: boolean;
   canRenameTask: boolean;
   canRemoveTask: boolean;
@@ -20,7 +23,7 @@ interface QcChecklistTaskRowProps {
 }
 
 const QcChecklistTaskRow = ({
-  task, answer, isEditingChecklist, canRenameTask, canRemoveTask, isSaving, onAnswer, onRenameTask, onRemoveTask,
+  task, answer, allowsNotApplicable, isEditingChecklist, canRenameTask, canRemoveTask, isSaving, onAnswer, onRenameTask, onRemoveTask,
 }: QcChecklistTaskRowProps) => {
   // Nombre que se escribe mientras no se guarda (null = muestra el guardado).
   const [taskNameDraft, setTaskNameDraft] = useState<string | null>(null);
@@ -75,7 +78,10 @@ const QcChecklistTaskRow = ({
 
   return (
     <li className="qcl-item">
-      <span className="qcl-task">{task.name}</span>
+      <span className="qcl-task">
+        {task.name}
+        {task.description && <span className="qcl-task-desc">{task.description}</span>}
+      </span>
       <div className="qcl-yn" role="group" aria-label={task.name}>
         <button
           type="button"
@@ -93,6 +99,16 @@ const QcChecklistTaskRow = ({
         >
           Fail
         </button>
+        {allowsNotApplicable && (
+          <button
+            type="button"
+            className={`qcl-btn${answer === NOT_APPLICABLE_ANSWER ? ' na' : ''}`}
+            aria-pressed={answer === NOT_APPLICABLE_ANSWER}
+            onClick={() => onAnswer(task, answer === NOT_APPLICABLE_ANSWER ? null : NOT_APPLICABLE_ANSWER)}
+          >
+            N/A
+          </button>
+        )}
       </div>
     </li>
   );

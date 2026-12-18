@@ -260,9 +260,15 @@ export interface CategoryExpense { id: string; name: string; }
 export interface Responsable { id: string; name: string; color: string; }
 export interface Tax { id: string; percentage: number; name?: string; }
 /** settings_places/{id} — Áreas del checklist (Porch, Rooms…). */
+/** A qué checklist de Quality Check pertenece un área: el normal (limpieza) o el
+ *  de Carpet (casas con Service Type "Carpet"). */
+export type QcChecklistType = 'normal' | 'carpet';
+
 export interface Place {
   id: string;
   name: string;
+  /** Checklist del área. Sin el campo = 'normal' (las áreas de antes de 12/2026). */
+  checklist?: QcChecklistType;
   /** Posición manual en el checklist (0, 1, 2…). Sin valor = al final, por nombre. */
   sortOrder?: number;
 }
@@ -272,6 +278,12 @@ export interface Task {
   id: string;
   placeId: string;
   name: string;
+  /** Qué se revisa ("Fresh smell; no musty, pet, smoke or chemical odor"). Sale
+   *  bajo el nombre en el panel de QC y en el reporte. Opcional. */
+  description?: string;
+  /** Posición dentro de su área (0, 1, 2…). Sin valor = al final, por nombre
+   *  (las tareas de antes de 12/2026 y las que se agregan desde el panel). */
+  sortOrder?: number;
   /** true = se quitó del checklist: no sale en inspecciones nuevas, pero los
    *  reportes viejos la siguen mostrando con su nombre. */
   archived?: boolean;
@@ -311,6 +323,9 @@ export interface QcPlaceData {
 export interface QualityCheckRecord {
   id?: string;
   houseId: string;
+  /** Checklist con el que se hizo la inspección. Sin el campo = 'normal'
+   *  (los reportes de antes de 12/2026). */
+  checklistType?: QcChecklistType;
   date: string;
   address: string;
   client: string;

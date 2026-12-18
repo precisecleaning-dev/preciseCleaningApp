@@ -47,6 +47,7 @@
   color: #1e293b;
 }
 .qcl-task { min-width: 0; overflow-wrap: anywhere; }
+.qcl-task-desc { color: #5b6475; display: block; font-size: 12px; line-height: 1.35; margin-top: 2px; }
 .qcl-item.editing { padding-right: 0; }
 .qcl-yn { display: flex; gap: 4px; flex-shrink: 0; }
 .qcl-btn {
@@ -65,6 +66,7 @@
 }
 .qcl-btn.ok { background: #ecfdf5; border-color: #6ee7b7; color: #047857; }
 .qcl-btn.bad { background: #fef2f2; border-color: #fca5a5; color: #b91c1c; }
+.qcl-btn.na { background: #f1f5f9; border-color: #94a3b8; color: #334155; }
 .qcl-btn:hover { border-color: #94a3b8; }
 
 /* Barra del checklist: "Collapse all" / "Expand all" y "Edit checklist" */

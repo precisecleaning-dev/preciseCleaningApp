@@ -3,7 +3,8 @@
 // ⭐ PANEL DE QUALITY CHECK (diseño "Quality Check", 10/2026). Reemplaza el
 //    modal con selector de áreas: panel lateral a la derecha en computadora y
 //    pantalla completa en el teléfono, con todo en una sola columna:
-//    notas de oficina y limpiadores → inspector y fecha → checklist Pass/Fail
+//    notas de oficina y limpiadores → inspector y fecha → (casa con Carpet y
+//    Normal: qué checklist se llena) → checklist Pass/Fail
 //    (cada área con sus fotos y su nota; se contraen y, con permiso, se ordenan
 //    y editan) → puntaje → otras fotos (General) → solo oficina → resultado.
 //
@@ -15,6 +16,8 @@ import DateInput from '../../../shared/components/DateInput';
 import QcChecklist from './QcChecklist';
 import QcIncomingNotes, { type QcNoteItem } from './QcIncomingNotes';
 import { checklistTotals, type QcAnswer, type QcExtras, type QcSection, type QcSectionTask } from '../qcForm';
+import { QC_CHECKLIST_OPTIONS } from '../../../utils/qcCatalog';
+import type { QcChecklistType } from '../../../types/index';
 import './QcCheckDrawer.css';
 
 interface QcCheckDrawerProps {
@@ -30,6 +33,13 @@ interface QcCheckDrawerProps {
   inspectors: { id: string; name: string }[];
   extras: QcExtras;
   onExtras: (patch: Partial<QcExtras>) => void;
+  /** Checklist que se está llenando y los que le tocan a la casa. Con más de
+   *  uno (Service Type Carpet y Normal) el inspector elige. */
+  checklistType: QcChecklistType;
+  checklistChoices: QcChecklistType[];
+  /** Ya hay respuestas: no se cambia de checklist (habría que desmarcarlas). */
+  isChecklistChoiceLocked: boolean;
+  onChecklistTypeChange: (checklistType: QcChecklistType) => void;
   sections: QcSection[];
   answers: Record<string, Record<string, string> | undefined>;
   onAnswer: (placeId: string, taskId: string, value: QcAnswer | null) => void;
@@ -65,7 +75,8 @@ interface QcCheckDrawerProps {
 const QcCheckDrawer = (props: QcCheckDrawerProps) => {
   const {
     address, subtitle, headerActions, onClose, officeNotes, cleanerNotes, teamName, cleanerPhotos,
-    inspectors, extras, onExtras, sections, answers, onAnswer, renderSectionPhotos, renderSectionNotes,
+    inspectors, extras, onExtras, checklistType, checklistChoices, isChecklistChoiceLocked, onChecklistTypeChange,
+    sections, answers, onAnswer, renderSectionPhotos, renderSectionNotes,
     canAddChecklistTasks,
     canEditChecklistTasks, canRemoveChecklistTasks, pendingChecklistIds, onMoveChecklistSection, onAddChecklistTask, onRenameChecklistTask,
     onRemoveChecklistTask, generalPhotos, legacyTeamNotesField, officePhotos,
@@ -75,6 +86,8 @@ const QcCheckDrawer = (props: QcCheckDrawerProps) => {
   const passRatePercent = checklistTotal.answered ? Math.round((checklistTotal.passed / checklistTotal.answered) * 100) : 0;
   const scoreTone = checklistTotal.answered === 0 ? 'none' : checklistTotal.failed > 0 ? 'bad' : 'ok';
   const hasInspector = inspectors.some((inspector) => inspector.id === extras.inspectorId);
+  const checklistChoiceOptions = QC_CHECKLIST_OPTIONS.filter((option) => checklistChoices.includes(option.id));
+  const canChooseChecklist = checklistChoiceOptions.length > 1;
 
   const handleInspectorChange = (inspectorId: string) => {
     const selectedInspector = inspectors.find((inspector) => inspector.id === inspectorId);
@@ -135,6 +148,29 @@ const QcCheckDrawer = (props: QcCheckDrawerProps) => {
             <DateInput className="qcd-input" value={extras.date} onChange={(isoDate) => onExtras({ date: isoDate })} />
           </label>
         </div>
+
+        {canChooseChecklist && (
+          <section className="qcd-block small" aria-label="Checklist type">
+            <p className="qcd-lbl">This house is Carpet and Normal: which checklist?</p>
+            <div className="qcd-two tight">
+              {checklistChoiceOptions.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  className={`qcd-choice${checklistType === option.id ? ' on' : ''}`}
+                  aria-pressed={checklistType === option.id}
+                  disabled={isChecklistChoiceLocked && checklistType !== option.id}
+                  onClick={() => onChecklistTypeChange(option.id)}
+                >
+                  {option.name}
+                </button>
+              ))}
+            </div>
+            {isChecklistChoiceLocked && (
+              <p className="qcd-hint">To switch checklists, clear the answers already marked.</p>
+            )}
+          </section>
+        )}
 
         <section className="qcd-block" aria-label="Checklist">
           <div className="qcd-row">

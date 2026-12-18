@@ -15,6 +15,9 @@ import CustomSelect from '../components/CustomSelect';
 import './SettingsView.css';
 import MenuButton from '../shared/components/MenuButton';
 import { BUSINESSES, statusBusinesses, statusInBusiness, type BusinessName } from '../shared/utils/businesses';
+import { loadCarpetChecklist } from '../features/quality-check/services/carpetChecklist';
+import { QC_CHECKLIST_OPTIONS, placeChecklistType } from '../utils/qcCatalog';
+import type { QcChecklistType } from '../types/index';
 
 const settingsOptions: SettingOption[] = [
   { id: 'category', label: 'Category Expenses', icon: Tags },
@@ -63,6 +66,10 @@ interface SettingItem {
   percentage?: number;
   estimatedTime?: number | string;
   placeId?: string;
+  /** Áreas: checklist al que pertenecen (sin el campo = normal). */
+  checklist?: QcChecklistType;
+  /** Tareas: qué se revisa (opcional). */
+  description?: string;
   price?: number | string;
   teamId?: string;
   showInDashboard?: boolean;
@@ -133,6 +140,8 @@ export default function SettingsView({ currentSettingView, setCurrentSettingView
     order: '' as number | string, cavalryOrder: '' as number | string, name: '', business: '', color: '#3b82f6', percentage: '' as string,
     estimatedTime: '' as number | string, placeId: '', price: '' as number | string,
     placeTasks: [] as {id: string, name: string}[],
+    checklist: 'normal' as QcChecklistType,
+    description: '',
     teamId: '',
     showInDashboard: false, 
     dashboardOrder: '' as number | string
@@ -151,13 +160,15 @@ export default function SettingsView({ currentSettingView, setCurrentSettingView
         color: item.color || '#3b82f6', percentage: (item.percentage !== undefined && item.percentage !== null && item.percentage !== 0) ? String(item.percentage) : '', estimatedTime: item.estimatedTime || '',
         placeId: item.placeId || '', price: item.price || '',
         placeTasks: currentSettingView === 'place' ? tasks.filter(t => t.placeId === item.id).map(t => ({id: t.id, name: t.name})) : [],
+        checklist: placeChecklistType(item),
+        description: item.description || '',
         teamId: item.teamId || '',
         showInDashboard: item.showInDashboard || false,
         dashboardOrder: item.dashboardOrder || ''
       });
     } else {
       setSelectedItem(null);
-      setFormData({ order: '', cavalryOrder: '', name: '', business: '', color: '#3b82f6', percentage: '', estimatedTime: '', placeId: '', price: '', placeTasks: [], teamId: '', showInDashboard: false, dashboardOrder: '' });
+      setFormData({ order: '', cavalryOrder: '', name: '', business: '', color: '#3b82f6', percentage: '', estimatedTime: '', placeId: '', price: '', placeTasks: [], checklist: 'normal', description: '', teamId: '', showInDashboard: false, dashboardOrder: '' });
     }
     setNewTaskInput('');
     setIsDetailModalOpen(false); 
@@ -257,7 +268,11 @@ export default function SettingsView({ currentSettingView, setCurrentSettingView
         dataToSave.showInDashboard = formData.showInDashboard;
         dataToSave.dashboardOrder = formData.dashboardOrder;
       }
-      if (currentSettingView === 'task') dataToSave.placeId = formData.placeId;
+      if (currentSettingView === 'task') {
+        dataToSave.placeId = formData.placeId;
+        dataToSave.description = formData.description.trim();
+      }
+      if (currentSettingView === 'place') dataToSave.checklist = formData.checklist;
       if (currentSettingView === 'product') dataToSave.price = formData.price;
       if (currentSettingView === 'service') dataToSave.estimatedTime = formData.estimatedTime;
 
@@ -281,6 +296,35 @@ export default function SettingsView({ currentSettingView, setCurrentSettingView
     } catch (error) {
       console.error("Error saving setting:", error);
       alert("Failed to save setting.");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  // Checklist de Quality Check de cada área (Normal o Carpet) y cómo se nombra
+  // un área donde hay que distinguirlas ("Bedroom 1 · Carpet").
+  const checklistName = (place: Pick<SettingItem, 'checklist'>): string =>
+    QC_CHECKLIST_OPTIONS.find((option) => option.id === placeChecklistType(place))?.name ?? '';
+  const checklistOptions = [...QC_CHECKLIST_OPTIONS];
+  const placeOptions = places.map((place) => ({
+    id: place.id,
+    name: placeChecklistType(place) === 'carpet' ? `${place.name} · Carpet` : place.name,
+  }));
+  const placeLabel = (placeId?: string): string =>
+    placeOptions.find((option) => option.id === placeId)?.name ?? 'Unknown Place';
+
+  // "Add Carpet checklist": crea las áreas y tareas de Carpet que falten.
+  const handleLoadCarpetChecklist = async () => {
+    if (!window.confirm('Add the Carpet checklist areas and tasks? Carpet areas that already exist are kept as they are.')) return;
+    setIsSaving(true);
+    try {
+      const { createdAreaCount, createdTaskCount } = await loadCarpetChecklist(places);
+      alert(createdAreaCount > 0
+        ? `Carpet checklist added: ${createdAreaCount} areas and ${createdTaskCount} tasks.`
+        : 'The Carpet checklist is already loaded: nothing was added.');
+    } catch (error) {
+      console.error('Error loading the Carpet checklist:', error);
+      alert('Could not add the Carpet checklist.');
     } finally {
       setIsSaving(false);
     }
@@ -408,6 +452,12 @@ export default function SettingsView({ currentSettingView, setCurrentSettingView
                 </div>
               )}
 
+              {currentSettingView === 'place' && (
+                <button onClick={handleLoadCarpetChecklist} className="stv-btn-outline" disabled={isSaving} type="button">
+                  Add Carpet checklist
+                </button>
+              )}
+
               {currentSettingView !== 'tax' && currentSettingView !== 'team_catalog' && (
                 <button onClick={() => handleOpenForm()} className="stv-btn-primary"><Plus size={18} /> Add New</button>
               )}
@@ -452,6 +502,7 @@ export default function SettingsView({ currentSettingView, setCurrentSettingView
                                currentSettingView === 'payment' ? <th className="stv-th">Payment Method</th> :
                                <th className="stv-th">Name</th>}
 
+                              {currentSettingView === 'place' && <th className="stv-th">Checklist</th>}
                               {currentSettingView === 'product' && <th className="stv-th">Price</th>}
                               {currentSettingView === 'service' && <th className="stv-th">Estimated time</th>}
 
@@ -547,12 +598,13 @@ export default function SettingsView({ currentSettingView, setCurrentSettingView
                     {currentSettingView === 'place' && places.map((place) => (
                       <tr key={place.id} onClick={() => handleOpenDetail(place)} className="stv-row">
                         <td data-label="Name" className="stv-td">{place.name}</td>
+                        <td data-label="Checklist" className="stv-td muted">{checklistName(place)}</td>
                         {actionsCell(place)}
                       </tr>
                     ))}
 
                     {currentSettingView === 'task' && sortedTasks.map((task) => {
-                      const placeName = places.find(p => p.id === task.placeId)?.name || 'Unknown Place';
+                      const placeName = placeLabel(task.placeId);
                       return (
                         <tr key={task.id} onClick={() => handleOpenDetail(task)} className="stv-row">
                           <td data-label="Place" className="stv-td muted">{placeName}</td><td data-label="Task" className="stv-td medium">{task.name}</td>
@@ -634,7 +686,7 @@ export default function SettingsView({ currentSettingView, setCurrentSettingView
                  <div className="stv-form-group">
                   <label className="stv-label">Place <span className="stv-required-mark">*</span></label>
                   <CustomSelect
-                    options={places}
+                    options={placeOptions}
                     value={formData.placeId}
                     onChange={(val: string) => setFormData({ ...formData, placeId: val })}
                     placeholder="Select a Place..."
@@ -695,6 +747,26 @@ export default function SettingsView({ currentSettingView, setCurrentSettingView
                     </label>
                     <input type="text" autoFocus={currentSettingView !== 'status'} className="stv-input" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && handleSave()} />
                   </div>
+
+                  {currentSettingView === 'task' && (
+                    <div className="stv-form-group">
+                      <label className="stv-label">Description (what to check)</label>
+                      <input type="text" className="stv-input" value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && handleSave()} />
+                    </div>
+                  )}
+
+                  {currentSettingView === 'place' && (
+                    <div className="stv-form-group">
+                      <label className="stv-label">Checklist</label>
+                      <CustomSelect
+                        options={checklistOptions}
+                        value={formData.checklist}
+                        onChange={(val: string) => setFormData({ ...formData, checklist: val === 'carpet' ? 'carpet' : 'normal' })}
+                        placeholder="Select a checklist..."
+                        icon={ClipboardList}
+                      />
+                    </div>
+                  )}
 
                   {currentSettingView === 'product' && (
                     <div className="stv-form-group">
@@ -857,7 +929,10 @@ export default function SettingsView({ currentSettingView, setCurrentSettingView
                     <div className="stv-detail-item"><dt className="stv-detail-label">Form Order (Cavalry)</dt><dd className="stv-detail-value">{selectedItem.cavalryOrder || 'Same as Form Order'}</dd></div>
                   )}
                   {currentSettingView === 'task' && (
-                    <div className="stv-detail-item"><dt className="stv-detail-label">Place</dt><dd className="stv-detail-value">{places.find(p => p.id === selectedItem.placeId)?.name || 'Unknown'}</dd></div>
+                    <div className="stv-detail-item"><dt className="stv-detail-label">Place</dt><dd className="stv-detail-value">{placeLabel(selectedItem.placeId)}</dd></div>
+                  )}
+                  {currentSettingView === 'task' && selectedItem.description && (
+                    <div className="stv-detail-item"><dt className="stv-detail-label">Description</dt><dd className="stv-detail-value">{selectedItem.description}</dd></div>
                   )}
 
                   <div className="stv-detail-item">

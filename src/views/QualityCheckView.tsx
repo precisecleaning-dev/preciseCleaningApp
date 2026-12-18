@@ -7,7 +7,7 @@ import {
   WifiOff,
   Pencil, Undo2, Eraser, Circle as CircleShape, MoveUpRight, Route
 } from 'lucide-react';
-import type { Property, SystemUser, Place, QualityCheckRecord, QcFormData, QcHouseGroup, Role } from '../types/index';
+import type { Property, SystemUser, Place, QcChecklistType, QualityCheckRecord, QcFormData, QcHouseGroup, Role } from '../types/index';
 import { getRelationName } from '../utils/relations';
 // ⭐ Velocidad: pinta con el caché local de Firestore y refresca en 2º plano.
 // ⭐ Mapeo correcto de clientes (el id legacy NO pisa al id real)
@@ -52,13 +52,16 @@ import QcSectionNotes from '../features/quality-check/components/QcSectionNotes'
 import QcPhotoGrid, { type QcPhotoItem } from '../features/quality-check/components/QcPhotoGrid';
 import type { QcNoteItem } from '../features/quality-check/components/QcIncomingNotes';
 import {
-  GENERAL_SLOT, GENERAL_SLOT_NAME, OFFICE_SLOT, OFFICE_SLOT_NAME, qcDataWithFailNotes, syncFailNoteLine,
+  GENERAL_SLOT, GENERAL_SLOT_NAME, OFFICE_SLOT, OFFICE_SLOT_NAME, checklistTypeOfSavedQc, checklistTypesForHouse,
+  qcDataWithFailNotes, syncFailNoteLine,
   type QcAnswer, type QcExtras, type QcSection, type QcSectionTask,
 } from '../features/quality-check/qcForm';
 import { settingsPlacesService } from '../services/settingsPlacesService';
 import { settingsTasksService } from '../services/settingsTasksService';
 import { logActivity } from '../services/activityLogService';
-import { addTaskPendingId, CHECKLIST_ORDER_PENDING_ID, isActiveTask, sortPlacesByOrder } from '../utils/qcCatalog';
+import {
+  addTaskPendingId, CHECKLIST_ORDER_PENDING_ID, compareTasksByOrder, isActiveTask, placeChecklistType, placesOfChecklist, sortPlacesByOrder,
+} from '../utils/qcCatalog';
 import './QualityCheckView.css';
 import MenuButton from '../shared/components/MenuButton';
 
@@ -380,7 +383,8 @@ const QualityCheckView = ({ onOpenMenu, properties, houseToInspect, clearHouseTo
   const statusesLive = useLiveCollection('statuses');
   // Áreas en su orden manual (sortOrder; las que no tienen, al final por nombre).
   const places = useMemo(() => sortPlacesByOrder(placesLive.data), [placesLive.data]);
-  const tasks = useMemo(() => [...tasksLive.data].sort((a, b) => a.name.localeCompare(b.name)), [tasksLive.data]);
+  // Tareas en su orden dentro del área (sortOrder; las que no tienen, al final por nombre).
+  const tasks = useMemo(() => [...tasksLive.data].sort(compareTasksByOrder), [tasksLive.data]);
   const taskNameById = useMemo(() => new Map(tasks.map((task) => [task.id, task.name] as const)), [tasks]);
   const teams = teamsLive.data;
   const customersList = customersLive.data;
@@ -442,6 +446,8 @@ const QualityCheckView = ({ onOpenMenu, properties, houseToInspect, clearHouseTo
   const [qcExtras, setQcExtras] = useState<QcExtras>({
     inspectorId: '', inspectorName: '', date: '', clientNotes: '', notifyManager: false, outcome: null, reclean: true,
   });
+  // ⭐ Checklist que se llena en el panel abierto: el normal o el de Carpet.
+  const [checklistType, setChecklistType] = useState<QcChecklistType>('normal');
   const usersLive = useLiveCollection('users');
 
   // ⭐ Envío por email
@@ -859,13 +865,25 @@ const QualityCheckView = ({ onOpenMenu, properties, houseToInspect, clearHouseTo
   const showPendingBlock = selectedHouseGroup === 'All' || selectedHouseGroup === 'Pending';
   const showRecallBlock = selectedHouseGroup === 'All' || selectedHouseGroup === 'Recall';
 
-  // ⭐ Áreas activas para una casa: si la casa tiene áreas marcadas (qcPlaces),
-  //    solo esas; si no marcó ninguna, se muestran todas (compatibilidad).
-  const activePlacesFor = (house: Property | null): Place[] => {
+  // ⭐ Áreas activas para una casa en un checklist (normal o Carpet): si la casa
+  //    tiene áreas marcadas (qcPlaces) de ese checklist, solo esas; si no marcó
+  //    ninguna de ese checklist, todas las suyas (compatibilidad).
+  const activePlacesFor = (house: Property | null, type: QcChecklistType): Place[] => {
+    const checklistPlaces = placesOfChecklist(places, type);
     const ids = house?.qcPlaces;
-    if (Array.isArray(ids) && ids.length > 0) return places.filter(p => ids.includes(p.id));
-    return places;
+    const markedPlaces = Array.isArray(ids) ? checklistPlaces.filter(p => ids.includes(p.id)) : [];
+    return markedPlaces.length > 0 ? markedPlaces : checklistPlaces;
   };
+
+  // ⭐ Checklists con al menos un área con tareas activas (uno sin cargar no se ofrece).
+  const availableChecklistTypes = new Set<QcChecklistType>(
+    places
+      .filter((place) => tasks.some((task) => task.placeId === place.id && isActiveTask(task)))
+      .map(placeChecklistType),
+  );
+  // ⭐ Checklists que le tocan a una casa por su Service Type (Carpet y/o normal).
+  const checklistChoicesFor = (house: Property | null): QcChecklistType[] =>
+    checklistTypesForHouse(house?.serviceTypes, availableChecklistTypes);
 
   // ⭐ Fecha guardada (AAAA-MM-DD o formato viejo con barras) → AAAA-MM-DD.
   //    Si no se puede leer se conserva tal cual (DateInput la muestra igual).
@@ -903,6 +921,8 @@ const QualityCheckView = ({ onOpenMenu, properties, houseToInspect, clearHouseTo
     setCheckInAt(new Date().toISOString()); // ⭐ hora de entrada
     setHasLegacyTeamNotes(false);
     setQcData(withSlots({}));
+    // Con Carpet y Normal empieza en el primero (normal) y el inspector elige en el panel.
+    setChecklistType(checklistChoicesFor(house)[0]);
     setQcExtras({
       inspectorId: currentUser?.id || '', inspectorName: myName, date: todayIso(),
       clientNotes: '', notifyManager: false, outcome: null, reclean: true,
@@ -936,6 +956,7 @@ const QualityCheckView = ({ onOpenMenu, properties, houseToInspect, clearHouseTo
     setHasLegacyTeamNotes(String(qc.qcData?.[GENERAL_SLOT]?.notes ?? '').trim() !== '');
     // Las tareas en Fail se ven como líneas "Fail <tarea>" en la nota de su área.
     setQcData(withSlots(qcDataWithFailNotes(qc.qcData || {}, taskNameById)));
+    setChecklistType(checklistTypeOfSavedQc(qc.checklistType, qc.qcData || {}, places));
     setQcExtras({
       inspectorId: qc.inspectorId || (qc.inspector === myName ? currentUser?.id || '' : ''),
       inspectorName: qc.inspector || myName,
@@ -1101,6 +1122,7 @@ const QualityCheckView = ({ onOpenMenu, properties, houseToInspect, clearHouseTo
       result: finalResult,
       inspector: inspectorName,
       inspectorId: qcExtras.inspectorId || '',
+      checklistType,
       checkInAt: startIso,
       checkOutAt: nowIso,
       durationMinutes,
@@ -1619,15 +1641,26 @@ const QualityCheckView = ({ onOpenMenu, properties, houseToInspect, clearHouseTo
   // ⭐ Secciones del checklist: las áreas activas de la casa (en su orden manual)
   //    que tienen tareas sin archivar. Las archivadas siguen en `tasks` para que
   //    el puntaje y el PDF de los reportes viejos las encuentren por id.
-  const qcSections: QcSection[] = activePlacesFor(selectedHouse)
+  const qcSections: QcSection[] = activePlacesFor(selectedHouse, checklistType)
     .map((place) => ({
       id: place.id,
       name: place.name,
+      allowsNotApplicable: checklistType === 'carpet',
       tasks: tasks
         .filter((task) => task.placeId === place.id && isActiveTask(task))
-        .map((task) => ({ id: task.id, name: task.name })),
+        .map((task) => ({ id: task.id, name: task.name, description: task.description })),
     }))
     .filter((section) => section.tasks.length > 0);
+
+  // ⭐ Casa con Carpet y Normal: el inspector elige el checklist. Con respuestas
+  //    ya marcadas no se cambia: las del otro checklist se mezclarían en el reporte.
+  const checklistChoices = checklistChoicesFor(selectedHouse);
+  const hasChecklistAnswers = qcSections.some((section) => Object.keys(qcData[section.id]?.tasks ?? {}).length > 0);
+  const handleChecklistTypeChange = (nextChecklistType: QcChecklistType) => {
+    if (nextChecklistType === checklistType || hasChecklistAnswers) return;
+    setChecklistType(nextChecklistType);
+    setHasUnsavedChanges(true);
+  };
 
   // ⭐ "Edit checklist": cambian el catálogo (Settings → Places / Tasks), así
   //    que valen para todas las casas. El listener del store muestra el cambio.
@@ -1958,6 +1991,10 @@ const QualityCheckView = ({ onOpenMenu, properties, houseToInspect, clearHouseTo
               inspectors={inspectorOptions}
               extras={qcExtras}
               onExtras={updateExtras}
+              checklistType={checklistType}
+              checklistChoices={checklistChoices}
+              isChecklistChoiceLocked={hasChecklistAnswers}
+              onChecklistTypeChange={handleChecklistTypeChange}
               sections={qcSections}
               answers={Object.fromEntries(qcSections.map(sec => [sec.id, qcData[sec.id]?.tasks]))}
               onAnswer={handleAnswerChange}
