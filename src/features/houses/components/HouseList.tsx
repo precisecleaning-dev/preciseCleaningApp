@@ -43,11 +43,9 @@ import RepairClientsModal from "./RepairClientsModal";
 import OperationsSheetDialog from "./OperationsSheetDialog";
 import VirtualItems from "../../../shared/components/VirtualItems";
 import BusinessTabs from "../../../shared/components/BusinessTabs";
-import { useJobTypeTab } from "../../../shared/hooks/useBusiness";
-import { NORMAL_JOB_TYPE_ID, resolveJobTypes } from "../../../shared/utils/jobTypes";
-import { useLiveData } from "../../../shared/data/liveCollections";
+import { useJobTypeTabs } from "../../../shared/hooks/useJobTypeTabs";
 import {
-  cavalryClientKeys, houseJobTypeIds, statusBusinessOfJobType, statusesForBusiness, statusInBusiness,
+  cavalryClientKeys, houseJobTypeIds, houseJobTypes, statusBusinessOfJobType, statusesForBusiness, statusInBusiness,
 } from "../../../shared/utils/businesses";
 
 // ⭐ Valor del filtro para "casas sin status" (no choca con ningún nombre real)
@@ -119,10 +117,7 @@ const HouseList = ({
   // Service Types (sin ninguno: Cavalry por su cliente, o Normal). Por ahora
   // solo separan el tablero (Pipeline). Sus columnas son los status de la
   // empresa de esa pestaña: Cavalry tiene los suyos y el resto usa los de Normal.
-  const jobTypes = resolveJobTypes(useLiveData("jobTypes"));
-  const savedJobTypeTab = useJobTypeTab();
-  // La pestaña guardada puede ser de un tipo que ya se borró: vuelve a Normal.
-  const jobTypeTab = jobTypes.some((jobType) => jobType.id === savedJobTypeTab) ? savedJobTypeTab : NORMAL_JOB_TYPE_ID;
+  const { jobTypes, jobTypeTab } = useJobTypeTabs();
   const business = statusBusinessOfJobType(jobTypeTab);
   const separateBusiness = viewMode === "board";
   const cavalryKeys = useMemo(() => cavalryClientKeys(customersList), [customersList]);
@@ -952,6 +947,7 @@ const HouseList = ({
             teams={teams}
             priorities={priorities}
             getClientName={getClientName}
+            getPropertyJobTypes={(property) => houseJobTypes(property, cavalryKeys, jobTypes)}
             onOpenPropertyDetail={onOpenDetail}
             onStatusChange={handleQuickStatusChange}
             canChangeStatus={!!canEdit}

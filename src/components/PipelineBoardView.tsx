@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Priority, Property, Status, Team } from '../types/index';
+import type { JobType, Priority, Property, Status, Team } from '../types/index';
 import { dateSortValue } from '../utils/dateFormat';
 import { getRelationColor, getRelationName, matchesRelation } from '../utils/relations';
 import StatusChangeModal, { type StatusModalConfig } from './StatusChangeModal';
@@ -25,6 +25,8 @@ interface PipelineBoardViewProps {
   teams: Team[];
   priorities?: Priority[];
   getClientName: (idOrName?: string | null) => string;
+  /** Job Types de una casa (nombre y color), para las etiquetas de su tarjeta. */
+  getPropertyJobTypes: (property: Property) => JobType[];
   onOpenPropertyDetail: (property: Property) => void;
   onStatusChange: (propertyId: string, statusId: string) => void;
   canChangeStatus?: boolean;
@@ -43,7 +45,7 @@ const compareByDateDescending = (firstProperty: Property, secondProperty: Proper
   - dateSortValue(firstProperty.scheduleDate || firstProperty.receiveDate);
 
 const PipelineBoardView = ({
-  properties, statuses, teams, priorities = [], getClientName,
+  properties, statuses, teams, priorities = [], getClientName, getPropertyJobTypes,
   onOpenPropertyDetail, onStatusChange, canChangeStatus = false, getPropertyAmount,
   isOfficeNoteVisible = false,
 }: PipelineBoardViewProps) => {
@@ -86,6 +88,7 @@ const PipelineBoardView = ({
                 <PipelineJobCard
                   key={property.id}
                   property={property}
+                  jobTypes={getPropertyJobTypes(property)}
                   clientName={getClientName(property.client)}
                   teamName={getRelationName(teams, property.teamId, 'Unassigned')}
                   teamColor={getRelationColor(teams, property.teamId) ?? DEFAULT_TEAM_COLOR}

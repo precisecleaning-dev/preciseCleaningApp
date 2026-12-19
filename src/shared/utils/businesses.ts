@@ -1,4 +1,4 @@
-import type { Customer, Property, Status } from '../../types/index';
+import type { Customer, JobType, Property, Status } from '../../types/index';
 import { CAVALRY_JOB_TYPE_ID, NORMAL_JOB_TYPE_ID } from './jobTypes';
 
 /** Empresas que separan casas y status. Cavalry trabaja con sus propios clientes. */
@@ -83,6 +83,15 @@ export const houseJobTypeIds = (house: Pick<Property, 'client' | 'serviceTypes'>
   const serviceTypes = house.serviceTypes ?? [];
   if (serviceTypes.length > 0) return serviceTypes;
   return [houseBusiness(house, cavalryKeys) === 'Cavalry' ? CAVALRY_JOB_TYPE_ID : NORMAL_JOB_TYPE_ID];
+};
+
+/** Job Types de una casa ya resueltos contra el catálogo (para pintar su nombre
+ *  y su color), en el orden del catálogo. Un tipo borrado del catálogo no sale. */
+export const houseJobTypes = (
+  house: Pick<Property, 'client' | 'serviceTypes'>, cavalryKeys: Set<string>, jobTypes: readonly JobType[],
+): JobType[] => {
+  const jobTypeIds = houseJobTypeIds(house, cavalryKeys);
+  return jobTypes.filter((jobType) => jobTypeIds.includes(jobType.id));
 };
 
 /** Empresa cuyos status usa la pestaña de un Job Type: solo Cavalry tiene los suyos. */

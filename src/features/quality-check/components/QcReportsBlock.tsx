@@ -10,6 +10,8 @@ import './QcReportsBlock.css';
 
 interface QcReportsBlockProps {
   properties: Property[];
+  /** Pestaña de Job Type: ¿la casa del reporte es de la pestaña elegida? */
+  isHouseInJobTypeTab: (house: Property) => boolean;
   currentUser?: SystemUser | null;
   activeRole?: Role | null;
   isSuperAdmin?: boolean;
@@ -17,7 +19,7 @@ interface QcReportsBlockProps {
   onOpenHouseDetail?: (house: Property) => void;
 }
 
-const QcReportsBlock = ({ properties, currentUser, activeRole, isSuperAdmin, onOpenHouseDetail }: QcReportsBlockProps) => {
+const QcReportsBlock = ({ properties, isHouseInJobTypeTab, currentUser, activeRole, isSuperAdmin, onOpenHouseDetail }: QcReportsBlockProps) => {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
@@ -40,6 +42,7 @@ const QcReportsBlock = ({ properties, currentUser, activeRole, isSuperAdmin, onO
       {isOpen && (
         <QcReportsSection
           properties={properties}
+          isHouseInJobTypeTab={isHouseInJobTypeTab}
           currentUser={currentUser}
           activeRole={activeRole}
           isSuperAdmin={isSuperAdmin}

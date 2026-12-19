@@ -1,18 +1,21 @@
-// Tarjeta de un trabajo en el tablero (Pipeline): etiqueta "Carpet" arriba a la
-// izquierda si el trabajo la tiene (Service Type), cliente, banderas (terminado
+// Tarjeta de un trabajo en el tablero (Pipeline): arriba a la izquierda, una
+// etiqueta por cada Job Type del trabajo con el color del catálogo (Settings →
+// Job Type), y el borde izquierdo del color del primero; cliente, banderas (terminado
 // por el equipo, prioridad alta), dirección, fecha, notas (la de oficina solo
 // con permiso), monto opcional, equipo y su status. Tocarla abre el detalle.
-// La misma tarjeta para Normal y Cavalry.
+// La misma tarjeta para todas las pestañas.
 import type { CSSProperties } from 'react';
 import { AlertTriangle, Briefcase, CalendarDays, CheckCircle, MapPin, StickyNote, Users } from 'lucide-react';
-import type { Property, Status } from '../types/index';
+import type { JobType, Property, Status } from '../types/index';
 import { formatDate } from '../utils/dateFormat';
 import { money } from '../utils/jobFinancials';
-import { isCarpetJob } from '../shared/utils/houseServiceType';
+import { jobTypeColor } from '../shared/utils/jobTypes';
 import PipelineStatusPill from './PipelineStatusPill';
 
 interface PipelineJobCardProps {
   property: Property;
+  /** Job Types del trabajo, en el orden del catálogo (vacío = sin etiquetas). */
+  jobTypes: readonly JobType[];
   clientName: string;
   teamName: string;
   teamColor: string;
@@ -28,7 +31,7 @@ interface PipelineJobCardProps {
 }
 
 const PipelineJobCard = ({
-  property, clientName, teamName, teamColor, isHighPriority, isOfficeNoteVisible, propertyAmount, statuses,
+  property, jobTypes, clientName, teamName, teamColor, isHighPriority, isOfficeNoteVisible, propertyAmount, statuses,
   canChangeStatus, onOpenPropertyDetail, onRequestStatusChange,
 }: PipelineJobCardProps) => {
   // Nota general (NO la del empleado): la de la app (note) o la importada de AppSheet (generalNotes).
@@ -36,11 +39,22 @@ const PipelineJobCard = ({
   // El fondo del avatar sale del mismo color en el CSS (color-mix).
   const teamAvatarStyle = { '--team-color': teamColor } as CSSProperties;
 
+  // Borde izquierdo del color del primer Job Type; sin tipos, el borde normal.
+  const cardStyle = jobTypes.length > 0 ? ({ '--job-color': jobTypeColor(jobTypes[0]) } as CSSProperties) : undefined;
+
   const handleOpenPropertyDetail = () => onOpenPropertyDetail(property);
 
   return (
-    <div onClick={handleOpenPropertyDetail} className="pb-job-card">
-      {isCarpetJob(property) && <span className="pb-job-tag">Carpet</span>}
+    <div onClick={handleOpenPropertyDetail} className={`pb-job-card${jobTypes.length > 0 ? ' has-job-type' : ''}`} style={cardStyle}>
+      {jobTypes.length > 0 && (
+        <div className="pb-job-tags">
+          {jobTypes.map((jobType) => (
+            <span key={jobType.id} className="pb-job-tag" style={{ '--job-color': jobTypeColor(jobType) } as CSSProperties}>
+              {jobType.name}
+            </span>
+          ))}
+        </div>
+      )}
       <div className="pb-job-top-row">
         <span className="pb-job-name">{clientName}</span>
         <div className="pb-job-flags">

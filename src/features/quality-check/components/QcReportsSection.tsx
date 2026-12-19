@@ -33,6 +33,8 @@ import './QcReportsSection.css';
 
 interface QcReportsSectionProps {
   properties: Property[];
+  /** Pestaña de Job Type: ¿la casa del reporte es de la pestaña elegida? */
+  isHouseInJobTypeTab: (house: Property) => boolean;
   currentUser?: SystemUser | null;
   activeRole?: Role | null;
   isSuperAdmin?: boolean;
@@ -44,7 +46,7 @@ interface QcReportsSectionProps {
 const REPORT_CARDS_QUERY = '(max-width: 900px)';
 
 const QcReportsSection = ({
-  properties, currentUser, activeRole, isSuperAdmin = false, onOpenHouseDetail,
+  properties, isHouseInJobTypeTab, currentUser, activeRole, isSuperAdmin = false, onOpenHouseDetail,
 }: QcReportsSectionProps) => {
   const { data: qualityCheckDocs, loaded: areReportsLoaded } = useLiveCollection('qualityChecks');
   const allReports = qualityCheckDocs as unknown as QcReportRow[];
@@ -103,8 +105,12 @@ const QcReportsSection = ({
   [allReports, hasFullHistory, loadedPropertyIds]);
 
   const normalizedSearchText = deferredSearchText.trim().toLowerCase();
-  // Periodo y búsqueda (los totales de los botones salen de aquí).
+  // Pestaña de Job Type, periodo y búsqueda (los totales de los botones salen de
+  // aquí). Un reporte cuya casa ya no está cargada no se puede clasificar: se
+  // queda visible en todas las pestañas para que no desaparezca.
   const filteredReports = finishedReports.filter((report) => {
+    const reportHouse = propertiesById.get(report.houseId);
+    if (reportHouse && !isHouseInJobTypeTab(reportHouse)) return false;
     if (!inPeriod(report.date, reportsPeriodRange)) return false;
     if (!normalizedSearchText) return true;
     return [getClientName(report.client), report.address, report.inspector, report.team, report.date]

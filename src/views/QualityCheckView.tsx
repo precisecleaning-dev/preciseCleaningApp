@@ -12,6 +12,9 @@ import { getRelationName } from '../utils/relations';
 // ⭐ Velocidad: pinta con el caché local de Firestore y refresca en 2º plano.
 // ⭐ Mapeo correcto de clientes (el id legacy NO pisa al id real)
 import { useLiveCollection } from '../shared/data/liveCollections';
+import BusinessTabs from '../shared/components/BusinessTabs';
+import { useJobTypeTabs } from '../shared/hooks/useJobTypeTabs';
+import { cavalryClientKeys, houseJobTypeIds } from '../shared/utils/businesses';
 import { useQcForHouses } from '../features/quality-check/useQcForHouses';
 import { getCompanySettings } from '../services/companyService';
 import { storageService } from '../services/storageService';
@@ -388,6 +391,12 @@ const QualityCheckView = ({ onOpenMenu, properties, houseToInspect, clearHouseTo
   const taskNameById = useMemo(() => new Map(tasks.map((task) => [task.id, task.name] as const)), [tasks]);
   const teams = teamsLive.data;
   const customersList = customersLive.data;
+  // ⭐ División por Job Type (las mismas pestañas del Pipeline, y la misma
+  //    elegida): una casa sale en las pestañas de sus Service Types; sin
+  //    ninguno, Cavalry por su cliente o Normal.
+  const { jobTypes, jobTypeTab } = useJobTypeTabs();
+  const cavalryKeys = useMemo(() => cavalryClientKeys(customersList), [customersList]);
+  const isHouseInJobTypeTab = (house: Property) => houseJobTypeIds(house, cavalryKeys).includes(jobTypeTab);
   const statuses = statusesLive.data;
   // ⭐ Solo los reportes de las casas que esta pantalla muestra (en Quality
   //    Check o Recall). Antes se bajaba la colección completa de quality_checks;
@@ -794,12 +803,23 @@ const QualityCheckView = ({ onOpenMenu, properties, houseToInspect, clearHouseTo
   // ⭐ Dentro del periodo elegido (Schedule Date). Una casa SIN fecha se sigue
   //    mostrando: si no, una pendiente sin agendar desaparecería de la vista.
   const isHouseInPeriod = (house: Property) => !house.scheduleDate || inPeriod(house.scheduleDate, housesPeriodRange);
-  const allPendingQCHouses = properties.filter(h => isQualityCheckStatus(h.statusId, statuses) && !housePassedQC(h.id, qcList) && !houseFailedQC(h.id, qcList));
+  //    `everyJobType…` = de todas las pestañas (para sus conteos); `all…` = de la pestaña elegida.
+  const everyJobTypePendingHouses = properties.filter(h => isQualityCheckStatus(h.statusId, statuses) && !housePassedQC(h.id, qcList) && !houseFailedQC(h.id, qcList));
+  const allPendingQCHouses = everyJobTypePendingHouses.filter(isHouseInJobTypeTab);
   const pendingQCHouses = allPendingQCHouses.filter(isHouseInPeriod);
 
   // ⭐ RECALL = casas en estado "Recall" en el pipeline (aunque no tengan un QC
   //    "RECALL" registrado: muchas llegan a Recall por cambio de status).
-  const allRecallHouses = properties.filter((house) => isPropertyStatusRecall(house, statuses));
+  const everyJobTypeRecallHouses = properties.filter((house) => isPropertyStatusRecall(house, statuses));
+  const allRecallHouses = everyJobTypeRecallHouses.filter(isHouseInJobTypeTab);
+  // ⭐ Conteo de cada pestaña de Job Type: sus casas pendientes y en Recall del
+  //    periodo (lo mismo que cuenta "All"). Una casa con varios tipos cuenta en cada una.
+  const jobTypeHouseCounts: Record<string, number> = {};
+  [...everyJobTypePendingHouses, ...everyJobTypeRecallHouses].filter(isHouseInPeriod).forEach((house) => {
+    houseJobTypeIds(house, cavalryKeys).forEach((jobTypeId) => {
+      jobTypeHouseCounts[jobTypeId] = (jobTypeHouseCounts[jobTypeId] ?? 0) + 1;
+    });
+  });
   const recallHouses = allRecallHouses.filter(isHouseInPeriod);
 
   // ⭐ ¿La casa/registro coincide con la búsqueda?
@@ -1829,6 +1849,9 @@ const QualityCheckView = ({ onOpenMenu, properties, houseToInspect, clearHouseTo
       </header>
       <HistoryWindowNotice />
 
+      {/* ⭐ Pestañas por Job Type: las mismas del Pipeline. */}
+      <BusinessTabs jobTypes={jobTypes} selectedJobTypeId={jobTypeTab} counts={isLoadingCatalogs ? undefined : jobTypeHouseCounts} />
+
       {/* ⭐ Periodo (Schedule Date) con el buscador, "Copiar direcciones" y
           All / Pending / Recall dentro de la misma barra. */}
       <div className="qcv-period">
@@ -1937,6 +1960,7 @@ const QualityCheckView = ({ onOpenMenu, properties, houseToInspect, clearHouseTo
       {!isLoadingCatalogs && canViewQcReports && (
         <QcReportsBlock
           properties={properties}
+          isHouseInJobTypeTab={isHouseInJobTypeTab}
           currentUser={currentUser}
           activeRole={activeRole}
           isSuperAdmin={isSuperAdmin}

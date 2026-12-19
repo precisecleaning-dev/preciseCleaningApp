@@ -3783,3 +3783,12 @@ top 3 y la fila para agregar tareas: en su lugar un botón "Add Task" que abre e
   Normal / Cavalry queda SOLO para los status: la pestaña Cavalry usa su tablero y su orden, y cualquier otra
   (Normal, Carpet, tipos nuevos) usa los de Normal (`statusBusinessOfJobType`). Facturación no cambia: sigue por el
   tipo del cliente (`houseBusiness`). Ojo: una casa solo "Carpet" ya no sale en la pestaña Normal, sale en Carpet.
+- Job Type · color en el pipeline (12/2026, pedido de Jesús): cada tarjeta del tablero muestra una etiqueta por Job
+  Type del trabajo con el color del catálogo y el borde izquierdo del color del primero (antes solo había una
+  etiqueta fija "Carpet"). Los tipos de la tarjeta salen de `houseJobTypes` (shared/utils/businesses.ts): una casa
+  vieja sin Service Type se pinta como Normal o Cavalry según su cliente.
+- Job Type · pestañas en Quality Check (12/2026, pedido de Jesús): Quality Check se divide con las mismas pestañas del
+  Pipeline (la elegida es compartida: `pc.business`). Filtra pendientes, Recall, el aviso de "fuera del periodo" y la
+  tabla de reportes terminados; el conteo de cada pestaña = pendientes + Recall del periodo. Un reporte cuya casa no
+  está cargada sale en todas las pestañas (no se puede clasificar). La lógica de "tipos + pestaña válida" se sacó de
+  HouseList a `useJobTypeTabs` (shared/hooks) para no repetirla.

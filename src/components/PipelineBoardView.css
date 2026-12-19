@@ -36,13 +36,15 @@
   display: flex; flex-direction: column; gap: 10px;
 }
 .pb-job-card:hover { box-shadow: 0 6px 16px rgba(0,0,0,0.10); transform: translateY(-2px); }
-/* Etiqueta "Carpet" (Service Type) arriba a la izquierda de la tarjeta. */
+/* Job Types del trabajo: borde izquierdo del color del primero y una etiqueta
+   por tipo arriba a la izquierda. --job-color lo pone la tarjeta (color del catálogo). */
+.pb-job-card.has-job-type { border-left: 4px solid var(--job-color); }
+.pb-job-tags { display: flex; flex-wrap: wrap; gap: 4px; }
 .pb-job-tag {
-  align-self: flex-start;
-  background: #fffbeb;
-  border: 1px solid #fde68a;
+  background: color-mix(in srgb, var(--job-color) 12%, #ffffff);
+  border: 1px solid color-mix(in srgb, var(--job-color) 45%, #ffffff);
   border-radius: 999px;
-  color: #92400e;
+  color: color-mix(in srgb, var(--job-color) 80%, #000000);
   font-size: 0.68rem;
   font-weight: 800;
   letter-spacing: 0.05em;
