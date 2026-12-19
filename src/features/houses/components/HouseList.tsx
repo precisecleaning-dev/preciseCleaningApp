@@ -117,7 +117,8 @@ const HouseList = ({
   // Service Types (sin ninguno: Cavalry por su cliente, o Normal). Por ahora
   // solo separan el tablero (Pipeline). Sus columnas son los status de la
   // empresa de esa pestaña: Cavalry tiene los suyos y el resto usa los de Normal.
-  const { jobTypes, jobTypeTab } = useJobTypeTabs();
+  // La primera pestaña, "All", muestra todas las casas con los status de todas.
+  const { jobTypes, jobTypeTab, isAllJobTypesTab } = useJobTypeTabs();
   const business = statusBusinessOfJobType(jobTypeTab);
   const separateBusiness = viewMode === "board";
   const cavalryKeys = useMemo(() => cavalryClientKeys(customersList), [customersList]);
@@ -218,29 +219,41 @@ const HouseList = ({
     [properties, userScope, currentUser, isSuperAdmin, allowedStatusKey, statusIndex, statuses.length],
   );
   const propertiesWithScope = useMemo(
-    () => (separateBusiness ? scopedProperties.filter((p) => houseJobTypeIds(p, cavalryKeys).includes(jobTypeTab)) : scopedProperties),
-    [scopedProperties, separateBusiness, cavalryKeys, jobTypeTab],
+    () => (separateBusiness && !isAllJobTypesTab
+      ? scopedProperties.filter((p) => houseJobTypeIds(p, cavalryKeys).includes(jobTypeTab))
+      : scopedProperties),
+    [scopedProperties, separateBusiness, isAllJobTypesTab, cavalryKeys, jobTypeTab],
   );
   // Columnas del tablero: status visibles para el rol y de la empresa elegida,
   // en el Form Order de esa empresa. Sin clientes todavía no se sabe qué casa
   // es de quién: el tablero espera.
   const boardLoading = !statusesLoaded || !customersLoaded;
-  const boardStatuses = boardLoading
-    ? []
-    : statusesForBusiness(statuses.filter((status) => isStatusVisibleForRole(status.id)), business);
+  //    En "All" salen los status de todas las empresas (los de Normal en su
+  //    orden y después los que son solo de Cavalry).
+  const roleVisibleStatuses = boardLoading ? [] : statuses.filter((status) => isStatusVisibleForRole(status.id));
+  const normalBoardStatuses = statusesForBusiness(roleVisibleStatuses, "Normal");
+  const boardStatuses = isAllJobTypesTab
+    ? [...normalBoardStatuses, ...statusesForBusiness(roleVisibleStatuses, "Cavalry").filter((status) => !normalBoardStatuses.includes(status))]
+    : statusesForBusiness(roleVisibleStatuses, business);
   // Casas de cada Job Type en su tablero, para el conteo de las pestañas. Una
   // casa con varios tipos cuenta en cada una de sus pestañas.
-  const businessCounts = useMemo(() => {
+  const emptyBoardMessage = isAllJobTypesTab
+    ? "Todavía no hay status para mostrar."
+    : `Ningún status es de ${business} todavía. Márcalos en Settings → Status.`;
+  // "All" cuenta cada casa del tablero una sola vez.
+  const { businessCounts, allJobTypesCount } = useMemo(() => {
     const counts: Record<string, number> = {};
-    if (!separateBusiness || boardLoading) return counts;
+    let allCount = 0;
+    if (!separateBusiness || boardLoading) return { businessCounts: counts, allJobTypesCount: allCount };
     for (const p of scopedProperties) {
       const st = findStatusOf(p);
       if (!st || isHiddenPipelineStatus(p, true) || !isStatusVisibleForRole(st.id)) continue;
+      allCount += 1;
       for (const jobTypeId of houseJobTypeIds(p, cavalryKeys)) {
         if (statusInBusiness(st, statusBusinessOfJobType(jobTypeId))) counts[jobTypeId] = (counts[jobTypeId] ?? 0) + 1;
       }
     }
-    return counts;
+    return { businessCounts: counts, allJobTypesCount: allCount };
     // findStatusOf e isHiddenPipelineStatus cambian con statusIndex; isStatusVisibleForRole, con el rol y formConfig
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [separateBusiness, boardLoading, scopedProperties, cavalryKeys, statusIndex, formConfig, currentUser?.roleId, isSuperAdmin]);
@@ -754,7 +767,7 @@ const HouseList = ({
       </header>
 
       {viewMode === "board" && (
-        <BusinessTabs jobTypes={jobTypes} selectedJobTypeId={jobTypeTab} counts={boardLoading ? undefined : businessCounts} />
+        <BusinessTabs jobTypes={jobTypes} selectedJobTypeId={jobTypeTab} counts={boardLoading ? undefined : businessCounts} allCount={allJobTypesCount} />
       )}
 
       <HistoryWindowNotice />
@@ -935,7 +948,7 @@ const HouseList = ({
       {viewMode === "board" ? (
         !boardLoading && boardStatuses.length === 0 ? (
           <p className="hv-board-empty">
-            Ningún status es de {business} todavía. Márcalos en Settings → Status.
+            {emptyBoardMessage}
           </p>
         ) : (
           /* ⭐ isOfficeNoteVisible: las notas internas solo llegan al tablero si el rol

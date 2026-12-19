@@ -5,7 +5,7 @@ import {
   ClipboardCheck, X, Camera,
   Printer, Loader2, Check, Mail, Repeat, Send,
   WifiOff,
-  Pencil, Undo2, Eraser, Circle as CircleShape, MoveUpRight, Route
+  Pencil, Undo2, Eraser, Circle as CircleShape, MoveUpRight, Route, ChevronDown, ChevronRight
 } from 'lucide-react';
 import type { Property, SystemUser, Place, QcChecklistType, QualityCheckRecord, QcFormData, QcHouseGroup, Role } from '../types/index';
 import { getRelationName } from '../utils/relations';
@@ -360,6 +360,10 @@ const QualityCheckView = ({ onOpenMenu, properties, houseToInspect, clearHouseTo
   // ⭐ Solo Pending y Recall en esta vista: los QC terminados se consultan en la
   //    pestaña "Reportes" del hub (decisión de producto).
   const [selectedHouseGroup, setSelectedHouseGroup] = useState<QcHouseGroup>('All');
+  // ⭐ Los bloques "Casas pendientes" y "Casas en Recall" se pliegan desde su
+  //    encabezado (como Quality Check Reports). Arrancan abiertos.
+  const [isPendingBlockOpen, setIsPendingBlockOpen] = useState(true);
+  const [isRecallBlockOpen, setIsRecallBlockOpen] = useState(true);
   // ⭐ Periodo de las casas pendientes y en Recall (por Schedule Date). Arranca
   //    en "Year" (el año calendario) y se recuerda por navegador; las que quedan
   //    fuera del periodo se avisan con QcOutOfPeriodNotice (nunca se esconden
@@ -394,9 +398,10 @@ const QualityCheckView = ({ onOpenMenu, properties, houseToInspect, clearHouseTo
   // ⭐ División por Job Type (las mismas pestañas del Pipeline, y la misma
   //    elegida): una casa sale en las pestañas de sus Service Types; sin
   //    ninguno, Cavalry por su cliente o Normal.
-  const { jobTypes, jobTypeTab } = useJobTypeTabs();
+  //    "All" (la primera) no filtra.
+  const { jobTypes, jobTypeTab, isAllJobTypesTab } = useJobTypeTabs();
   const cavalryKeys = useMemo(() => cavalryClientKeys(customersList), [customersList]);
-  const isHouseInJobTypeTab = (house: Property) => houseJobTypeIds(house, cavalryKeys).includes(jobTypeTab);
+  const isHouseInJobTypeTab = (house: Property) => isAllJobTypesTab || houseJobTypeIds(house, cavalryKeys).includes(jobTypeTab);
   const statuses = statusesLive.data;
   // ⭐ Solo los reportes de las casas que esta pantalla muestra (en Quality
   //    Check o Recall). Antes se bajaba la colección completa de quality_checks;
@@ -814,8 +819,11 @@ const QualityCheckView = ({ onOpenMenu, properties, houseToInspect, clearHouseTo
   const allRecallHouses = everyJobTypeRecallHouses.filter(isHouseInJobTypeTab);
   // ⭐ Conteo de cada pestaña de Job Type: sus casas pendientes y en Recall del
   //    periodo (lo mismo que cuenta "All"). Una casa con varios tipos cuenta en cada una.
+  //    "All" cuenta cada casa una vez.
   const jobTypeHouseCounts: Record<string, number> = {};
-  [...everyJobTypePendingHouses, ...everyJobTypeRecallHouses].filter(isHouseInPeriod).forEach((house) => {
+  const everyJobTypeHousesInPeriod = [...everyJobTypePendingHouses, ...everyJobTypeRecallHouses].filter(isHouseInPeriod);
+  const allJobTypesHouseCount = new Set(everyJobTypeHousesInPeriod.map((house) => house.id)).size;
+  everyJobTypeHousesInPeriod.forEach((house) => {
     houseJobTypeIds(house, cavalryKeys).forEach((jobTypeId) => {
       jobTypeHouseCounts[jobTypeId] = (jobTypeHouseCounts[jobTypeId] ?? 0) + 1;
     });
@@ -882,6 +890,8 @@ const QualityCheckView = ({ onOpenMenu, properties, houseToInspect, clearHouseTo
   };
 
   // ⭐ ¿Mostrar cada bloque según la pestaña activa?
+  const handleTogglePendingBlock = () => setIsPendingBlockOpen((wasOpen) => !wasOpen);
+  const handleToggleRecallBlock = () => setIsRecallBlockOpen((wasOpen) => !wasOpen);
   const showPendingBlock = selectedHouseGroup === 'All' || selectedHouseGroup === 'Pending';
   const showRecallBlock = selectedHouseGroup === 'All' || selectedHouseGroup === 'Recall';
 
@@ -1850,7 +1860,12 @@ const QualityCheckView = ({ onOpenMenu, properties, houseToInspect, clearHouseTo
       <HistoryWindowNotice />
 
       {/* ⭐ Pestañas por Job Type: las mismas del Pipeline. */}
-      <BusinessTabs jobTypes={jobTypes} selectedJobTypeId={jobTypeTab} counts={isLoadingCatalogs ? undefined : jobTypeHouseCounts} />
+      <BusinessTabs
+        jobTypes={jobTypes}
+        selectedJobTypeId={jobTypeTab}
+        counts={isLoadingCatalogs ? undefined : jobTypeHouseCounts}
+        allCount={allJobTypesHouseCount}
+      />
 
       {/* ⭐ Periodo (Schedule Date) con el buscador, "Copiar direcciones" y
           All / Pending / Recall dentro de la misma barra. */}
@@ -1890,18 +1905,25 @@ const QualityCheckView = ({ onOpenMenu, properties, houseToInspect, clearHouseTo
       {/* ⭐ CASAS PENDIENTES DE QUALITY CHECK (estado "Quality Check" en el pipeline) */}
       {!isLoadingCatalogs && showPendingBlock && filteredPendingHouses.length > 0 && (
         <div className="qcv-house-block pending">
-          <div className="qcv-house-block-header">
-            <div className="qcv-house-block-icon pending">
+          <button
+            type="button"
+            className="qcv-house-block-header qcv-reports-toggle"
+            aria-expanded={isPendingBlockOpen}
+            onClick={handleTogglePendingBlock}
+          >
+            <span className="qcv-house-block-icon pending">
               <ClipboardCheck size={19} color="#2563eb" />
-            </div>
-            <div>
-              <div className="qcv-house-block-title pending">Casas pendientes de Quality Check</div>
-              <div className="qcv-house-block-sub">
+            </span>
+            <span className="qcv-reports-toggle-text">
+              <span className="qcv-house-block-title pending">Casas pendientes de Quality Check</span>
+              <span className="qcv-house-block-sub">
                 {filteredPendingHouses.length} casa(s) con estado "Quality Check" — Pending de inspección
-              </div>
-            </div>
-          </div>
+              </span>
+            </span>
+            {isPendingBlockOpen ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
+          </button>
 
+          {isPendingBlockOpen && (
           <div className="qc-pending-grid">
             {filteredPendingHouses.map((house) => (
               <QcHouseCard
@@ -1912,6 +1934,7 @@ const QualityCheckView = ({ onOpenMenu, properties, houseToInspect, clearHouseTo
               />
             ))}
           </div>
+          )}
         </div>
       )}
 
@@ -1925,18 +1948,25 @@ const QualityCheckView = ({ onOpenMenu, properties, houseToInspect, clearHouseTo
       {/* ⭐ CASAS EN RECALL (estado "Recall" en el pipeline) — se muestran en la pestaña Recall/All */}
       {!isLoadingCatalogs && showRecallBlock && filteredRecallHouses.length > 0 && (
         <div className="qcv-house-block recall">
-          <div className="qcv-house-block-header">
-            <div className="qcv-house-block-icon recall">
+          <button
+            type="button"
+            className="qcv-house-block-header qcv-reports-toggle"
+            aria-expanded={isRecallBlockOpen}
+            onClick={handleToggleRecallBlock}
+          >
+            <span className="qcv-house-block-icon recall">
               <Repeat size={19} color="#7c3aed" />
-            </div>
-            <div>
-              <div className="qcv-house-block-title recall">Casas en Recall</div>
-              <div className="qcv-house-block-sub">
+            </span>
+            <span className="qcv-reports-toggle-text">
+              <span className="qcv-house-block-title recall">Casas en Recall</span>
+              <span className="qcv-house-block-sub">
                 {filteredRecallHouses.length} casa(s) con estado "Recall" — para re-limpieza y re-inspección
-              </div>
-            </div>
-          </div>
+              </span>
+            </span>
+            {isRecallBlockOpen ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
+          </button>
 
+          {isRecallBlockOpen && (
           <div className="qc-pending-grid">
             {filteredRecallHouses.map((house) => {
               const latestFailedReport = getLatestFailedReport(house);
@@ -1952,6 +1982,7 @@ const QualityCheckView = ({ onOpenMenu, properties, houseToInspect, clearHouseTo
               );
             })}
           </div>
+          )}
         </div>
       )}
 

@@ -22,6 +22,8 @@ import type { JobType } from '../../types/index';
 export const CARPET_JOB_TYPE_ID = 'Carpet';
 export const NORMAL_JOB_TYPE_ID = 'Normal';
 export const CAVALRY_JOB_TYPE_ID = 'Cavalry';
+/** Pestaña "All" (todas las casas): no es un Job Type del catálogo ni se guarda en ninguna casa. */
+export const ALL_JOB_TYPES_TAB_ID = '__all__';
 
 /** Color de un tipo sin color guardado (el azul de las pestañas de siempre). */
 export const DEFAULT_JOB_TYPE_COLOR = '#1d4ed8';

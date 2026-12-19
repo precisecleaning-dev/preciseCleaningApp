@@ -3792,3 +3792,11 @@ top 3 y la fila para agregar tareas: en su lugar un botón "Add Task" que abre e
   tabla de reportes terminados; el conteo de cada pestaña = pendientes + Recall del periodo. Un reporte cuya casa no
   está cargada sale en todas las pestañas (no se puede clasificar). La lógica de "tipos + pestaña válida" se sacó de
   HouseList a `useJobTypeTabs` (shared/hooks) para no repetirla.
+- Job Type · pestaña "All" (12/2026, pedido de Jesús): las pestañas de Pipeline y Quality Check empiezan con "All"
+  (todas las casas; id interno `ALL_JOB_TYPES_TAB_ID`, no es un Job Type ni se guarda en casas). Con conteos, un Job
+  Type en 0 no se pinta, salvo el elegido. Sin pestaña guardada, o si su tipo se borró, se cae en "All" (antes
+  Normal). En el tablero, "All" usa los status de Normal en su orden y después los que son solo de Cavalry; New Job
+  y la hoja de operaciones tratan "All" como Normal.
+- Quality Check · bloques plegables (12/2026, pedido de Jesús): "Casas pendientes de Quality Check" y "Casas en
+  Recall" se abren y cierran desde su encabezado, con las mismas clases del bloque de reportes (`qcv-reports-toggle`).
+  Arrancan abiertos y el estado no se recuerda al salir de la vista.
