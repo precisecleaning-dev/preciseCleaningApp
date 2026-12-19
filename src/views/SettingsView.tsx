@@ -3,7 +3,7 @@ import type { Dispatch, SetStateAction, CSSProperties } from 'react';
 import {
   Tags, Users, UserCheck, Flag, Activity, Percent,
   MapPin, Wrench, CreditCard, ClipboardList, Package, Building, Plus,
-  Edit2, Trash2, X, Contact
+  Edit2, Trash2, X, Contact, Layers
 } from 'lucide-react';
 import type { SettingOption, Tax } from '../types/index';
 
@@ -18,6 +18,7 @@ import { BUSINESSES, statusBusinesses, statusInBusiness, type BusinessName } fro
 import { loadCarpetChecklist } from '../features/quality-check/services/carpetChecklist';
 import { QC_CHECKLIST_OPTIONS, placeChecklistType } from '../utils/qcCatalog';
 import type { QcChecklistType } from '../types/index';
+import { isSystemJobType, jobTypeColor, resolveJobTypes } from '../shared/utils/jobTypes';
 
 const settingsOptions: SettingOption[] = [
   { id: 'category', label: 'Category Expenses', icon: Tags },
@@ -33,6 +34,7 @@ const settingsOptions: SettingOption[] = [
   { id: 'task', label: 'Task', icon: ClipboardList },
   { id: 'product', label: 'Product', icon: Package },
   { id: 'business', label: 'Business', icon: Building },
+  { id: 'job_type', label: 'Job Type', icon: Layers },
 ];
 
 const collectionMap: Record<string, string> = {
@@ -47,7 +49,8 @@ const collectionMap: Record<string, string> = {
   payment: 'settings_payment_methods',
   task: 'settings_tasks',
   product: 'settings_products',
-  business: 'settings_businesses'
+  business: 'settings_businesses',
+  job_type: 'settings_job_types'
 };
 
 // Sin documento de impuesto todavía: el primer guardado lo crea.
@@ -103,6 +106,7 @@ export default function SettingsView({ currentSettingView, setCurrentSettingView
     taxes: useLiveCollection('taxes'),
     products: useLiveCollection('products'),
     businesses: useLiveCollection('businesses'),
+    jobTypes: useLiveCollection('jobTypes'),
     places: useLiveCollection('places'),
     tasks: useLiveCollection('tasks'),
     users: useLiveCollection('users'),
@@ -121,6 +125,8 @@ export default function SettingsView({ currentSettingView, setCurrentSettingView
   const taxValue = live.taxes.data[0] || NO_TAX;
   const products = live.products.data;
   const businesses = live.businesses.data;
+  // Job Types: Carpet, Normal y Cavalry salen siempre, estén o no guardados.
+  const jobTypes = useMemo(() => resolveJobTypes(live.jobTypes.data), [live.jobTypes.data]);
   const places = live.places.data;
   const tasks = live.tasks.data;
   const systemUsers = live.users.data;
@@ -261,7 +267,8 @@ export default function SettingsView({ currentSettingView, setCurrentSettingView
       if (['team','priority','service'].includes(currentSettingView)) dataToSave.business = formData.business;
       // Status: el código viejo de AppSheet se reemplaza por la empresa (Normal si no tenía).
       if (currentSettingView === 'status') dataToSave.business = formStatusBusinesses.join(', ');
-      if (['team','responsable','priority','status'].includes(currentSettingView)) dataToSave.color = formData.color;
+      if (['team','responsable','priority','status','job_type'].includes(currentSettingView)) dataToSave.color = formData.color;
+      if (currentSettingView === 'job_type') dataToSave.description = formData.description.trim();
       if (currentSettingView === 'status') {
         dataToSave.order = formData.order;
         dataToSave.cavalryOrder = formStatusBusinesses.includes('Cavalry') ? formData.cavalryOrder : '';
@@ -277,7 +284,11 @@ export default function SettingsView({ currentSettingView, setCurrentSettingView
       if (currentSettingView === 'service') dataToSave.estimatedTime = formData.estimatedTime;
 
       let finalId: string;
-      if (selectedItem) {
+      if (selectedItem && currentSettingView === 'job_type' && isSystemJobType(selectedItem.id)) {
+        // Tipo de sistema: su documento puede no existir todavía y su nombre no cambia.
+        finalId = selectedItem.id;
+        await settingsService.upsert(colName, finalId, { ...dataToSave, name: selectedItem.name });
+      } else if (selectedItem) {
         finalId = selectedItem.id;
         await settingsService.update(colName, finalId, dataToSave);
       } else {
@@ -346,6 +357,18 @@ export default function SettingsView({ currentSettingView, setCurrentSettingView
       </div>
     </td>
   );
+
+  // Fila de un registro de sistema (Job Types Carpet / Normal / Cavalry): se edita, no se borra.
+  const editOnlyCell = (item: SettingItem) => (
+    <td data-label="Actions" className="stv-td right">
+      <div className="stv-actions-cell">
+        <button className="stv-icon-btn" onClick={(e) => { e.stopPropagation(); handleOpenForm(item); }}><Edit2 size={16} /></button>
+      </div>
+    </td>
+  );
+
+  // ¿Lo que se edita o se ve es un Job Type de sistema? (nombre fijo y sin borrar)
+  const isSystemJobTypeItem = currentSettingView === 'job_type' && !!selectedItem && isSystemJobType(selectedItem.id);
 
   const handleDeleteClick = (id: string) => {
     setItemToDelete(id);
@@ -507,7 +530,8 @@ export default function SettingsView({ currentSettingView, setCurrentSettingView
                               {currentSettingView === 'service' && <th className="stv-th">Estimated time</th>}
 
                               {(currentSettingView === 'team' || currentSettingView === 'priority' || currentSettingView === 'service') && <th className="stv-th">Business</th>}
-                              {(currentSettingView === 'team' || currentSettingView === 'responsable' || currentSettingView === 'priority') && <th className="stv-th">Color</th>}
+                              {(currentSettingView === 'team' || currentSettingView === 'responsable' || currentSettingView === 'priority' || currentSettingView === 'job_type') && <th className="stv-th">Color</th>}
+                              {currentSettingView === 'job_type' && <th className="stv-th">Description</th>}
                             </>
                           )}
                         </>
@@ -624,6 +648,17 @@ export default function SettingsView({ currentSettingView, setCurrentSettingView
                       <tr key={bus.id} onClick={() => handleOpenDetail(bus)} className="stv-row">
                         <td data-label="Name" className="stv-td">{bus.name}</td>
                         {actionsCell(bus)}
+                      </tr>
+                    ))}
+
+                    {currentSettingView === 'job_type' && jobTypes.map((jobType) => (
+                      <tr key={jobType.id} onClick={() => handleOpenDetail(jobType)} className="stv-row">
+                        <td data-label="Name" className="stv-td medium">{jobType.name}</td>
+                        <td data-label="Color" className="stv-td">
+                          <span className="stv-color-dot sz-16" style={{ '--dot-color': jobTypeColor(jobType) } as CSSProperties}></span>
+                        </td>
+                        <td data-label="Description" className="stv-td muted">{jobType.description || '-'}</td>
+                        {isSystemJobType(jobType.id) ? editOnlyCell(jobType) : actionsCell(jobType)}
                       </tr>
                     ))}
 
@@ -745,8 +780,18 @@ export default function SettingsView({ currentSettingView, setCurrentSettingView
                        currentSettingView === 'business' ? 'Business Name' :
                        currentSettingView === 'payment' ? 'Payment Method' : 'Name'} <span className="stv-required-mark">*</span>
                     </label>
-                    <input type="text" autoFocus={currentSettingView !== 'status'} className="stv-input" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && handleSave()} />
+                    <input type="text" autoFocus={currentSettingView !== 'status'} className="stv-input" disabled={isSystemJobTypeItem} value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && handleSave()} />
+                    {isSystemJobTypeItem && (
+                      <p className="stv-field-note">System job type: the name is fixed because Quality Check and the status boards depend on it.</p>
+                    )}
                   </div>
+
+                  {currentSettingView === 'job_type' && (
+                    <div className="stv-form-group">
+                      <label className="stv-label">Description</label>
+                      <input type="text" className="stv-input" value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && handleSave()} />
+                    </div>
+                  )}
 
                   {currentSettingView === 'task' && (
                     <div className="stv-form-group">
@@ -813,7 +858,7 @@ export default function SettingsView({ currentSettingView, setCurrentSettingView
                     </div>
                   )}
 
-                  {(currentSettingView === 'team' || currentSettingView === 'responsable' || currentSettingView === 'priority' || currentSettingView === 'status') && (
+                  {(currentSettingView === 'team' || currentSettingView === 'responsable' || currentSettingView === 'priority' || currentSettingView === 'status' || currentSettingView === 'job_type') && (
                     <div className="stv-form-group">
                       <label className="stv-label">Color Identifier</label>
                       <div className="stv-color-picker-row">
@@ -931,7 +976,7 @@ export default function SettingsView({ currentSettingView, setCurrentSettingView
                   {currentSettingView === 'task' && (
                     <div className="stv-detail-item"><dt className="stv-detail-label">Place</dt><dd className="stv-detail-value">{placeLabel(selectedItem.placeId)}</dd></div>
                   )}
-                  {currentSettingView === 'task' && selectedItem.description && (
+                  {(currentSettingView === 'task' || currentSettingView === 'job_type') && selectedItem.description && (
                     <div className="stv-detail-item"><dt className="stv-detail-label">Description</dt><dd className="stv-detail-value">{selectedItem.description}</dd></div>
                   )}
 
@@ -963,7 +1008,7 @@ export default function SettingsView({ currentSettingView, setCurrentSettingView
                     </>
                   )}
 
-                  {(currentSettingView === 'team' || currentSettingView === 'responsable' || currentSettingView === 'priority' || currentSettingView === 'status') && (
+                  {(currentSettingView === 'team' || currentSettingView === 'responsable' || currentSettingView === 'priority' || currentSettingView === 'status' || currentSettingView === 'job_type') && (
                     <div className="stv-detail-item">
                       <dt className="stv-detail-label">Color</dt>
                       <dd className="stv-detail-value-row">
@@ -978,7 +1023,7 @@ export default function SettingsView({ currentSettingView, setCurrentSettingView
             </div>
 
             <footer className={`stv-modal-footer${(currentSettingView === 'tax' || currentSettingView === 'team_catalog') ? '' : ' between'}`}>
-              {currentSettingView !== 'tax' && currentSettingView !== 'team_catalog' && (
+              {currentSettingView !== 'tax' && currentSettingView !== 'team_catalog' && !isSystemJobTypeItem && (
                 <button className="stv-btn-danger-light" onClick={() => handleDeleteClick(selectedItem.id)}>
                   <Trash2 size={16}/> Delete {activeSettingOption?.label}
                 </button>

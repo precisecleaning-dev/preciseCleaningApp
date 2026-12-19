@@ -1,32 +1,42 @@
 // src/shared/components/BusinessTabs.tsx
-// Pestañas Normal / Cavalry. La empresa elegida es una sola para toda la app
-// (useBusiness): cambiarla aquí la cambia en las demás pantallas.
-import { BUSINESSES, type BusinessName } from '../utils/businesses';
-import { setBusiness, useBusiness } from '../hooks/useBusiness';
+// Pestañas de arriba: una por Job Type del catálogo (Settings → Job Type), con
+// su color. El tipo elegido es uno solo para toda la app (useJobTypeTab):
+// cambiarlo aquí lo cambia en las demás pantallas.
+import type { CSSProperties } from 'react';
+import type { JobType } from '../../types/index';
+import { setJobTypeTab } from '../hooks/useBusiness';
+import { jobTypeColor } from '../utils/jobTypes';
 import './BusinessTabs.css';
 
 interface BusinessTabsProps {
-  /** Elementos de cada empresa en la pantalla; sin conteo si no se pasa. */
-  counts?: Record<BusinessName, number>;
+  jobTypes: readonly JobType[];
+  selectedJobTypeId: string;
+  /** Elementos de cada Job Type en la pantalla (por id); sin conteo si no se pasa. */
+  counts?: Record<string, number>;
 }
 
-export default function BusinessTabs({ counts }: BusinessTabsProps) {
-  const business = useBusiness();
+export default function BusinessTabs({ jobTypes, selectedJobTypeId, counts }: BusinessTabsProps) {
   return (
-    <div className="biz-tabs" role="tablist" aria-label="Business">
-      {BUSINESSES.map((b) => (
-        <button
-          key={b}
-          type="button"
-          role="tab"
-          aria-selected={business === b}
-          className={`biz-tab${business === b ? ' active' : ''}`}
-          onClick={() => setBusiness(b)}
-        >
-          {b}
-          {counts && <span className="biz-tab-count">{counts[b]}</span>}
-        </button>
-      ))}
+    <div className="biz-tabs" role="tablist" aria-label="Job type">
+      {jobTypes.map((jobType) => {
+        const isSelected = jobType.id === selectedJobTypeId;
+        return (
+          <button
+            key={jobType.id}
+            type="button"
+            role="tab"
+            aria-selected={isSelected}
+            className={`biz-tab${isSelected ? ' active' : ''}`}
+            style={{ '--biz-color': jobTypeColor(jobType) } as CSSProperties}
+            title={jobType.description || undefined}
+            onClick={() => setJobTypeTab(jobType.id)}
+          >
+            <span className="biz-tab-dot" aria-hidden="true" />
+            {jobType.name}
+            {counts && <span className="biz-tab-count">{counts[jobType.id] ?? 0}</span>}
+          </button>
+        );
+      })}
     </div>
   );
 }

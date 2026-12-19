@@ -54,5 +54,6 @@ export const COLLECTIONS = {
   responsables: 'settings_responsables',
   paymentMethods: 'settings_payment_methods',
   businesses: 'settings_businesses',
+  jobTypes: 'settings_job_types',
 } as const;
 

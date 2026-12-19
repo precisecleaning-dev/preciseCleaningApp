@@ -1,4 +1,5 @@
 import type { Customer, Property, Status } from '../../types/index';
+import { CAVALRY_JOB_TYPE_ID, NORMAL_JOB_TYPE_ID } from './jobTypes';
 
 /** Empresas que separan casas y status. Cavalry trabaja con sus propios clientes. */
 export const BUSINESSES = ['Normal', 'Cavalry'] as const;
@@ -64,6 +65,33 @@ export function cavalryClientKeys(customers: Customer[]): Set<string> {
 
 export const houseBusiness = (house: Pick<Property, 'client'>, cavalryKeys: Set<string>): BusinessName =>
   cavalryKeys.has(String(house.client || '').toLowerCase().trim()) ? 'Cavalry' : 'Normal';
+
+// ============================================================================
+// JOB TYPES Y EMPRESAS (12/2026). Las pestañas de arriba de Houses son los Job
+// Types del catálogo, y una casa aparece en las de SUS Service Types. La
+// "empresa" (Normal / Cavalry) queda solo para los STATUS: Cavalry tiene su
+// tablero y su orden, y todo otro tipo (Normal, Carpet y los nuevos) usa el de
+// Normal. Facturación sigue yendo por el tipo del cliente (houseBusiness).
+// ============================================================================
+
+/**
+ * Job Types de una casa (ids): sus Service Types. Una casa sin ninguno (todas
+ * las de antes de que existiera el campo) cuenta como siempre: Cavalry si su
+ * cliente es de Cavalry y Normal si no.
+ */
+export const houseJobTypeIds = (house: Pick<Property, 'client' | 'serviceTypes'>, cavalryKeys: Set<string>): string[] => {
+  const serviceTypes = house.serviceTypes ?? [];
+  if (serviceTypes.length > 0) return serviceTypes;
+  return [houseBusiness(house, cavalryKeys) === 'Cavalry' ? CAVALRY_JOB_TYPE_ID : NORMAL_JOB_TYPE_ID];
+};
+
+/** Empresa cuyos status usa la pestaña de un Job Type: solo Cavalry tiene los suyos. */
+export const statusBusinessOfJobType = (jobTypeId: string): BusinessName =>
+  (jobTypeId === CAVALRY_JOB_TYPE_ID ? 'Cavalry' : 'Normal');
+
+/** Empresa cuyos status ofrece el formulario de una casa: Cavalry si es uno de sus Job Types. */
+export const houseStatusBusiness = (house: Pick<Property, 'client' | 'serviceTypes'>, cavalryKeys: Set<string>): BusinessName =>
+  (houseJobTypeIds(house, cavalryKeys).includes(CAVALRY_JOB_TYPE_ID) ? 'Cavalry' : 'Normal');
 
 /** Nombre del status con el que nace una casa nueva ("Needs to be schedule", con o sin la "d" final). */
 const NEW_HOUSE_STATUS_PATTERN = /^needs to be scheduled?$/i;

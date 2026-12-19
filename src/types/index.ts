@@ -70,8 +70,9 @@ export interface NoteHistoryEntry {
   editedBy?: string; //                 email de quien lo corrigió
 }
 
-/** Tipos de servicio de una casa: Carpet, Normal o Cavalry. */
-export type HouseServiceType = 'Carpet' | 'Normal' | 'Cavalry';
+/** Tipo de servicio de una casa: el id de un Job Type (Settings → Job Type).
+ *  Los de sistema son 'Carpet', 'Normal' y 'Cavalry' (shared/utils/jobTypes.ts). */
+export type HouseServiceType = string;
 
 /** Cómo se repite una casa recurrente: todos los días, ciertos días de la semana o un día del mes. */
 export type HouseRecurrencePattern = 'daily' | 'weekly' | 'monthly';
@@ -135,7 +136,7 @@ export interface Property {
   officeNote?: string;
   serviceId: string;
   /** Tipos de servicio del trabajo ("Service Type" en el formulario, varios a
-   *  la vez). Reglas en shared/utils/houseServiceType.ts. */
+   *  la vez): ids de Job Types. Reglas en shared/utils/houseServiceType.ts. */
   serviceTypes?: HouseServiceType[];
   rooms: string;
   bathrooms: string;
@@ -290,6 +291,18 @@ export interface Task {
 }
 export interface Product { id: string; name: string; price: string | number; }
 export interface Business { id: string; name: string; }
+
+/** Tipo de trabajo (Settings → Job Type): las pestañas de arriba de Houses y
+ *  los botones "Service Type" del formulario de la casa. Carpet, Normal y
+ *  Cavalry existen siempre (shared/utils/jobTypes.ts). */
+export interface JobType {
+  id: string;
+  name: string;
+  /** Color del tipo (#rrggbb): pestaña y botón del formulario. */
+  color?: string;
+  /** Para qué se usa el tipo; se ve en Settings. */
+  description?: string;
+}
 
 // ==========================================
 // 4. PAYROLL / PAYMENTS
@@ -653,6 +666,7 @@ export interface UserPriorities {
 
 export * from './userTasks';
 export * from './taskProjects';
+export * from './demoData';
 export * from './billingServices';
 export * from './payroll';
 export * from './invoices';

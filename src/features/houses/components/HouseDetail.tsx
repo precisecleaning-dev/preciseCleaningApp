@@ -56,6 +56,7 @@ import PayrollModal from "./PayrollModal";
 import CarpetServiceNotice from "./CarpetServiceNotice";
 import { describeRecurrence, normalizeRecurrence } from "../houseRecurrence";
 import { formatServiceTypes, isCarpetServiceMissing } from "../../../shared/utils/houseServiceType";
+import { resolveJobTypes } from "../../../shared/utils/jobTypes";
 
 export type DetailTab = "overview" | "financials" | "media" | "history" | "quality";
 type NoteField = "note" | "officeNote" | "employeeNote";
@@ -187,6 +188,8 @@ export default function HouseDetail({
   // visor elige las áreas marcadas en cuanto se abre.
   useLiveData("places");
   useLiveData("tasks");
+  // Job Types del catálogo: para mostrar el nombre de cada Service Type de la casa.
+  const jobTypes = resolveJobTypes(useLiveData("jobTypes"));
 
   // ⭐ CÁMARA RÁPIDA (ráfaga): features/houses/components/BurstCamera.
   //    autoSave: abierta desde la TARJETA de Daily Jobs, al presionar "Guardar"
@@ -1223,7 +1226,7 @@ export default function HouseDetail({
                           <div className="hv-info-row">
                             <span className="hv-info-label">Service Type</span>
                             <span className="hv-info-value">
-                              {formatServiceTypes(selectedHouse) || "-"}
+                              {formatServiceTypes(selectedHouse, jobTypes) || "-"}
                             </span>
                           </div>
                         )}

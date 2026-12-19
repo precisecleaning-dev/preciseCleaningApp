@@ -43,8 +43,12 @@ import RepairClientsModal from "./RepairClientsModal";
 import OperationsSheetDialog from "./OperationsSheetDialog";
 import VirtualItems from "../../../shared/components/VirtualItems";
 import BusinessTabs from "../../../shared/components/BusinessTabs";
-import { useBusiness } from "../../../shared/hooks/useBusiness";
-import { cavalryClientKeys, houseBusiness, statusesForBusiness, statusInBusiness } from "../../../shared/utils/businesses";
+import { useJobTypeTab } from "../../../shared/hooks/useBusiness";
+import { NORMAL_JOB_TYPE_ID, resolveJobTypes } from "../../../shared/utils/jobTypes";
+import { useLiveData } from "../../../shared/data/liveCollections";
+import {
+  cavalryClientKeys, houseJobTypeIds, statusBusinessOfJobType, statusesForBusiness, statusInBusiness,
+} from "../../../shared/utils/businesses";
 
 // ⭐ Valor del filtro para "casas sin status" (no choca con ningún nombre real)
 const NO_STATUS_FILTER = "__NO_STATUS__";
@@ -111,15 +115,21 @@ const HouseList = ({
   const allowedStatusKey = allowedStatusIds.join(",");
 
   const [activeFilter, setActiveFilter] = useState("All");
-  // Normal / Cavalry: la empresa de una casa sale del tipo de su cliente. Por
-  // ahora solo separa el tablero (Pipeline); sus columnas son los status de esa empresa.
-  const business = useBusiness();
+  // Pestañas de arriba = Job Types del catálogo. Una casa aparece en las de sus
+  // Service Types (sin ninguno: Cavalry por su cliente, o Normal). Por ahora
+  // solo separan el tablero (Pipeline). Sus columnas son los status de la
+  // empresa de esa pestaña: Cavalry tiene los suyos y el resto usa los de Normal.
+  const jobTypes = resolveJobTypes(useLiveData("jobTypes"));
+  const savedJobTypeTab = useJobTypeTab();
+  // La pestaña guardada puede ser de un tipo que ya se borró: vuelve a Normal.
+  const jobTypeTab = jobTypes.some((jobType) => jobType.id === savedJobTypeTab) ? savedJobTypeTab : NORMAL_JOB_TYPE_ID;
+  const business = statusBusinessOfJobType(jobTypeTab);
   const separateBusiness = viewMode === "board";
   const cavalryKeys = useMemo(() => cavalryClientKeys(customersList), [customersList]);
-  // Al cambiar de empresa se quita el filtro de la tarjeta KPI: ese status puede no existir en la otra.
-  const [filterBusiness, setFilterBusiness] = useState(business);
-  if (filterBusiness !== business) {
-    setFilterBusiness(business);
+  // Al cambiar de pestaña se quita el filtro de la tarjeta KPI: ese status puede no existir en la otra.
+  const [filterJobTypeTab, setFilterJobTypeTab] = useState(jobTypeTab);
+  if (filterJobTypeTab !== jobTypeTab) {
+    setFilterJobTypeTab(jobTypeTab);
     setActiveFilter("All");
   }
   const [houseFilter, setHouseFilter] = useState("All");
@@ -213,8 +223,8 @@ const HouseList = ({
     [properties, userScope, currentUser, isSuperAdmin, allowedStatusKey, statusIndex, statuses.length],
   );
   const propertiesWithScope = useMemo(
-    () => (separateBusiness ? scopedProperties.filter((p) => houseBusiness(p, cavalryKeys) === business) : scopedProperties),
-    [scopedProperties, separateBusiness, cavalryKeys, business],
+    () => (separateBusiness ? scopedProperties.filter((p) => houseJobTypeIds(p, cavalryKeys).includes(jobTypeTab)) : scopedProperties),
+    [scopedProperties, separateBusiness, cavalryKeys, jobTypeTab],
   );
   // Columnas del tablero: status visibles para el rol y de la empresa elegida,
   // en el Form Order de esa empresa. Sin clientes todavía no se sabe qué casa
@@ -223,14 +233,17 @@ const HouseList = ({
   const boardStatuses = boardLoading
     ? []
     : statusesForBusiness(statuses.filter((status) => isStatusVisibleForRole(status.id)), business);
-  // Casas de cada empresa en su tablero, para el conteo de las pestañas.
+  // Casas de cada Job Type en su tablero, para el conteo de las pestañas. Una
+  // casa con varios tipos cuenta en cada una de sus pestañas.
   const businessCounts = useMemo(() => {
-    const counts = { Normal: 0, Cavalry: 0 };
+    const counts: Record<string, number> = {};
     if (!separateBusiness || boardLoading) return counts;
     for (const p of scopedProperties) {
       const st = findStatusOf(p);
-      const b = houseBusiness(p, cavalryKeys);
-      if (st && !isHiddenPipelineStatus(p, true) && isStatusVisibleForRole(st.id) && statusInBusiness(st, b)) counts[b] += 1;
+      if (!st || isHiddenPipelineStatus(p, true) || !isStatusVisibleForRole(st.id)) continue;
+      for (const jobTypeId of houseJobTypeIds(p, cavalryKeys)) {
+        if (statusInBusiness(st, statusBusinessOfJobType(jobTypeId))) counts[jobTypeId] = (counts[jobTypeId] ?? 0) + 1;
+      }
     }
     return counts;
     // findStatusOf e isHiddenPipelineStatus cambian con statusIndex; isStatusVisibleForRole, con el rol y formConfig
@@ -745,7 +758,9 @@ const HouseList = ({
         </div>
       </header>
 
-      {viewMode === "board" && <BusinessTabs counts={boardLoading ? undefined : businessCounts} />}
+      {viewMode === "board" && (
+        <BusinessTabs jobTypes={jobTypes} selectedJobTypeId={jobTypeTab} counts={boardLoading ? undefined : businessCounts} />
+      )}
 
       <HistoryWindowNotice />
 

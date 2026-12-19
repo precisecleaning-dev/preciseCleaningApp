@@ -24,7 +24,7 @@ import { formatDate, dateSortValue, todayIso } from "../../../utils/dateFormat";
 import { getRelationName } from "../../../utils/relations";
 import { stampInvoiceEntry } from "../../../utils/invoiceEntry";
 import {
-  cavalryClientKeys, getNewHouseStatusId, houseBusiness, statusesForBusiness,
+  cavalryClientKeys, getNewHouseStatusId, houseStatusBusiness, statusesForBusiness,
 } from "../../../shared/utils/businesses";
 import { isCarpetServiceMissing } from "../../../shared/utils/houseServiceType";
 import PhotoSection from "../../../components/PhotoSection";
@@ -459,13 +459,13 @@ const HouseForm = ({
     onClose();
   };
 
-  // ⭐ STATUS POR EMPRESA: el cliente decide la empresa (Cavalry si su tipo es
-  //    Cavalry; si no, Normal: Residential, Private customer, Property manager…)
-  //    y el selector solo ofrece los status de esa empresa, en su Form Order.
-  //    Sin cliente, los de Normal. Si la casa ya tiene un status que no es de su
+  // ⭐ STATUS POR EMPRESA: el selector solo ofrece los status de la empresa de
+  //    la casa, en su Form Order. Es Cavalry si "Cavalry" es uno de sus Service
+  //    Types; sin ningún tipo marcado decide el cliente (Cavalry si su tipo es
+  //    Cavalry). Todo lo demás (Normal, Carpet, tipos nuevos) usa los de Normal. Si la casa ya tiene un status que no es de su
   //    empresa (casas viejas), se sigue mostrando para no perderlo.
   const cavalryClientKeySet = useMemo(() => cavalryClientKeys(customersList), [customersList]);
-  const propertyBusiness = houseBusiness({ client: formData.client }, cavalryClientKeySet);
+  const propertyBusiness = houseStatusBusiness({ client: formData.client, serviceTypes: formData.serviceTypes }, cavalryClientKeySet);
   const propertyBusinessStatuses = statusesForBusiness(statuses, propertyBusiness);
   const currentPropertyStatus = statusIndex.get(String(formData.statusId ?? ""));
   const isCurrentStatusOutsideBusiness = !!currentPropertyStatus
@@ -477,7 +477,7 @@ const HouseForm = ({
   /** Status que queda al cambiar de cliente: el mismo si es de la empresa del
    *  cliente nuevo; si no, el inicial de esa empresa (getNewHouseStatusId). */
   const getStatusIdForCustomer = (customerId: string): string => {
-    const customerBusiness = houseBusiness({ client: customerId }, cavalryClientKeySet);
+    const customerBusiness = houseStatusBusiness({ client: customerId, serviceTypes: formData.serviceTypes }, cavalryClientKeySet);
     const customerBusinessStatuses = statusesForBusiness(statuses, customerBusiness);
     const isStatusInCustomerBusiness = customerBusinessStatuses
       .some((status) => status.id === formData.statusId || status.name === formData.statusId);

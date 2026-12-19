@@ -3740,3 +3740,46 @@ top 3 y la fila para agregar tareas: en su lugar un botón "Add Task" que abre e
   dos "Jesus Molero" indistinguibles) y trae a todos los usuarios activos con la regla del resto de la app
   (`status !== 'Inactive'`: incluye invitados pendientes y usuarios sin el campo). En los registros se sigue
   guardando el nombre.
+- QC de Carpet · catálogo (12/2026, pedido de Omar): el checklist de Carpet vive en los MISMOS catálogos que el
+  normal. Un área de settings_places con `checklist: 'carpet'` es de Carpet; sin el campo es normal (todas las de
+  antes). Las tareas ganan `description` (qué se revisa) y `sortOrder` (orden dentro del área; sin él, al final por
+  nombre). "Add Carpet checklist" (Settings → Places) carga las áreas y tareas del documento "Carpet Cleaning Quality
+  Check Report" (features/quality-check/carpetChecklistTemplate.ts): es solo la carga inicial, luego se editan como
+  cualquier área. El checklist de limpiadores de Houses (ChecklistModal) muestra SOLO áreas normales. Quien liste
+  áreas para una casa debe filtrar con `placesOfChecklist` (utils/qcCatalog.ts) o mezclará las dos listas.
+- QC de Carpet · inspección (12/2026, pedido de Omar): el panel de QC llena el checklist que le toca a la casa por su
+  Service Type (`checklistTypesForHouse`, qcForm.ts): Carpet → el de Carpet; otro tipo o ninguno → el normal; con
+  Carpet y Normal el INSPECTOR ELIGE en el panel (empieza en normal). Con respuestas marcadas no se cambia de
+  checklist (se mezclarían en el reporte): hay que desmarcarlas. El elegido se guarda en `quality_checks.checklistType`;
+  un QC viejo sin el campo es de Carpet solo si tiene respuestas en un área de Carpet. Respuesta nueva 'N/A' (solo
+  Carpet): no cuenta para el puntaje (computeQCScore sigue siendo Yes / (Yes + No)) ni para el total del área.
+  Un checklist sin áreas con tareas no se ofrece: mientras no se cargue el de Carpet, todo sigue con el normal.
+- QC de Carpet · reporte (12/2026, pedido de Omar): `exportQCReportPDF` arma el documento "Carpet Cleaning Quality
+  Check Report" cuando la inspección tiene respuestas en áreas de Carpet (lo decide por los DATOS, no por un
+  parámetro: los tres lugares que lo llaman no cambian). Cambia el título, muestra lo que se revisa bajo cada tarea,
+  resultados Pass / Fail / N/A, tarjeta "N/A Tasks" en vez de "Avg. Score" y el bloque Sign-off. En Sign-off las
+  firmas y la fecha de recall van EN BLANCO (se firman en papel); "Technician Name" es el equipo de la casa y
+  "Recall Needed" sale del checklist (Yes si alguna tarea quedó en Fail), no del botón Invoice / RECALL del panel.
+  El reporte normal no cambia.
+- Entregas por zip (12/2026): `src/types/index.ts` y este archivo viajan ENTEROS en cada zip. Al aplicar el zip de QC
+  de Carpet encima del de datos de prueba se perdió `export * from './demoData'` (42 errores de tsc, build roto) y
+  estas tres notas de QC. Regla: un zip que toca un archivo compartido debe partir del main del momento.
+- Job Type · catálogo (12/2026, pedido de Omar): catálogo nuevo Settings → Job Type (colección `settings_job_types`:
+  name, color, description). Reemplaza los tipos fijos del código. Carpet, Normal y Cavalry son TIPOS DE SISTEMA
+  (shared/utils/jobTypes.ts): existen siempre aunque no haya documento, su id es su nombre de siempre (el valor que
+  ya guardan las casas en `serviceTypes`: no hay migración) y solo se les cambia color y descripción, no el nombre ni
+  se borran, porque de ellos dependen el QC de Carpet y el tablero de Cavalry. Un tipo nuevo lleva id automático y
+  las casas guardan ese id. Quien necesite la lista usa `resolveJobTypes(useLiveData('jobTypes'))`, nunca la
+  colección cruda (le faltarían los de sistema). Hay que permitir `settings_job_types` en las reglas de Firestore.
+- Job Type · formulario (12/2026, pedido de Omar): los botones "Service Type" del formulario de la casa salen del
+  catálogo Job Type, cada uno con su color (variable CSS `--stp-color`). `Property.serviceTypes` guarda IDS de Job
+  Types (antes era la unión 'Carpet' | 'Normal' | 'Cavalry'; los de sistema conservan ese mismo valor). Un tipo
+  marcado que luego se borra del catálogo se conserva en la casa y se muestra con su id. Las reglas de Carpet
+  (isCarpetJob, QC) siguen comparando contra el id 'Carpet'.
+- Job Type · pestañas (12/2026, pedido de Omar): las pestañas de arriba de Houses (antes Normal / Cavalry fijas) son
+  los Job Types del catálogo, con su color. Una casa aparece en las pestañas de SUS Service Types, y en varias si
+  tiene varios; antes la pestaña la decidía el tipo del cliente. Una casa sin ningún Service Type (las viejas) sigue
+  como siempre: Cavalry por su cliente, o Normal (`houseJobTypeIds`, shared/utils/businesses.ts). La "empresa"
+  Normal / Cavalry queda SOLO para los status: la pestaña Cavalry usa su tablero y su orden, y cualquier otra
+  (Normal, Carpet, tipos nuevos) usa los de Normal (`statusBusinessOfJobType`). Facturación no cambia: sigue por el
+  tipo del cliente (`houseBusiness`). Ojo: una casa solo "Carpet" ya no sale en la pestaña Normal, sale en Carpet.

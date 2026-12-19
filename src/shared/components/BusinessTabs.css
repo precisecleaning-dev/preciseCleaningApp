@@ -1,5 +1,5 @@
 /* Mismo aspecto que las pestañas del Task list (otl-tab), pero compartidas:
-   las usan todas las pantallas que separan Normal y Cavalry. */
+   una por Job Type del catálogo. --biz-color = color del tipo (lo pone el componente). */
 .biz-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
 .biz-tab {
   min-height: 40px;
@@ -15,6 +15,7 @@
   gap: 8px;
   cursor: pointer;
 }
+.biz-tab-dot { background: var(--biz-color); border-radius: 50%; flex-shrink: 0; height: 9px; width: 9px; }
 .biz-tab:hover { background: #f1f5f9; }
 .biz-tab.active { background: #0f172a; border-color: #0f172a; color: #fff; }
 .biz-tab.active:hover { background: #1e293b; }

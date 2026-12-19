@@ -1,5 +1,5 @@
 // src/services/settingsService.ts
-import { collection, addDoc, updateDoc, deleteDoc, doc } from 'firebase/firestore';
+import { collection, addDoc, updateDoc, deleteDoc, doc, setDoc } from 'firebase/firestore';
 import { db } from '../config/firebase'; 
 import { commitOps } from '../shared/data/batchWrites';
 
@@ -22,6 +22,13 @@ export const settingsService = {
   async update(collectionName: string, id: string, data: Record<string, unknown>): Promise<void> {
     const docRef = doc(db, collectionName, id);
     await updateDoc(docRef, data);
+  },
+
+  // Guardar un documento con un id FIJO: lo crea si no existe y, si existe,
+  // cambia solo los campos enviados (catálogos con registros de sistema, como
+  // los Job Types Carpet / Normal / Cavalry).
+  async upsert(collectionName: string, id: string, data: Record<string, unknown>): Promise<void> {
+    await setDoc(doc(db, collectionName, id), data, { merge: true });
   },
 
   // Eliminar un documento

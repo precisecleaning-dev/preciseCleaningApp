@@ -24,7 +24,7 @@ import { collection, onSnapshot, type DocumentData, type QueryDocumentSnapshot }
 import { db } from '../../config/firebase';
 import { COLLECTIONS } from '../../lib/firebase/collections';
 import type {
-  Business, CategoryExpense, Customer, FixedSalary, HourlyRate, TaskProject, PaymentMethod, PayrollRecord, Priority, Product, Responsable, Role,
+  Business, CategoryExpense, Customer, FixedSalary, HourlyRate, JobType, TaskProject, PaymentMethod, PayrollRecord, Priority, Product, Responsable, Role,
   Service, Status, SystemUser, Task, Tax, Team, Place,
 } from '../../types/index';
 import { mapCustomerDoc } from '../../utils/customerDocs';
@@ -75,6 +75,7 @@ const SOURCES = {
   responsables: src<Responsable>(COLLECTIONS.responsables),
   paymentMethods: src<PaymentMethod>(COLLECTIONS.paymentMethods),
   businesses: src<Business>(COLLECTIONS.businesses),
+  jobTypes: src<JobType>(COLLECTIONS.jobTypes),
 };
 
 type LiveKey = keyof typeof SOURCES;
