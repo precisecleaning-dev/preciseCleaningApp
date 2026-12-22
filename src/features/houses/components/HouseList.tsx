@@ -4,7 +4,7 @@
 //    los abre HousesView (props on*). Extraído de HousesView.
 import { useCallback, useDeferredValue, useMemo, useState, type ReactNode } from "react";
 import {
-  AlertTriangle, Briefcase, ChevronRight, Clock, CloudOff, FileSpreadsheet, FileText, Filter, Plus, Search, ShieldCheck,
+  ChevronRight, Clock, CloudOff, FileSpreadsheet, FileText, Filter, Plus, Search,
   Settings2, Wrench,
 } from "lucide-react";
 import type { PipelineLayout, PipelineTableColumnId, Property, Status, SystemUser, UploadedOperationsSheet } from "../../../types/index";
@@ -35,7 +35,6 @@ import PipelineTable from "./PipelineTable";
 import PipelineTableColumnsModal from "./PipelineTableColumnsModal";
 import { usePipelineTableColumns } from "../hooks/usePipelineTableColumns";
 import { usePipelineLayout } from "../hooks/usePipelineLayout";
-import PipelineKpiCard from "../../../components/PipelineKpiCard";
 import HistoryWindowNotice from "../../../components/HistoryWindowNotice";
 import type { StatusModalConfig } from "../../../components/StatusChangeModal";
 import { changeHouseStatus } from "../services/houseStatus";
@@ -643,12 +642,8 @@ const HouseList = ({
     );
   };
 
-  const kpiIcons = [Briefcase, Clock, ShieldCheck, AlertTriangle];
   /** Trabajos de un status en el tablero (por id y, en casas viejas, por nombre). */
   const getBoardStatusCount = (status: Status) => statusCounts.get(status.id) ?? 0;
-  /** Filtra el tablero por ese status; si ya estaba filtrado, lo quita. */
-  const handleToggleStatusFilter = (status: Status) =>
-    setActiveFilter(activeFilter === status.name ? "All" : status.name);
   /** Filtro de status del Pipeline (PipelineStatusFilter): null = todos. */
   const handleSelectBoardStatus = (status: Status | null) => setActiveFilter(status ? status.name : "All");
   //    Sin "Invoice": el tablero no tiene esa columna (las facturadas no se muestran).
@@ -867,20 +862,6 @@ const HouseList = ({
         </div>
       </header>
 
-      {viewMode === "board" && (
-        <div className="pls-row">
-          <BusinessTabs jobTypes={jobTypes} selectedJobTypeId={jobTypeTab} counts={boardLoading ? undefined : businessCounts} allCount={allJobTypesCount} />
-          <div className="pls-actions">
-            {isTableLayout && (
-              <button type="button" className="pls-columns-btn" onClick={handleOpenColumnsModal}>
-                <Settings2 size={15} /> Columns
-              </button>
-            )}
-            <PipelineLayoutSwitch layouts={PIPELINE_LAYOUTS} selectedLayout={pipelineLayout} onSelectLayout={handleSelectPipelineLayout} />
-          </div>
-        </div>
-      )}
-
       {isColumnsModalOpen && (
         <PipelineTableColumnsModal
           columnIds={tableColumnIds}
@@ -892,6 +873,35 @@ const HouseList = ({
       )}
 
       <HistoryWindowNotice />
+
+      {/* Barra del Pipeline: pestañas de Job Type y selector de vista arriba;
+          debajo, el filtro de status (en Board cada sección trae el suyo). */}
+      {viewMode === "board" && (
+        <div className="pls-toolbar">
+          <div className="pls-row">
+            <BusinessTabs jobTypes={jobTypes} selectedJobTypeId={jobTypeTab} counts={boardLoading ? undefined : businessCounts} allCount={allJobTypesCount} />
+            <div className="pls-actions">
+              {isTableLayout && (
+                <button type="button" className="pls-columns-btn" onClick={handleOpenColumnsModal}>
+                  <Settings2 size={15} /> Columns
+                </button>
+              )}
+              <PipelineLayoutSwitch layouts={PIPELINE_LAYOUTS} selectedLayout={pipelineLayout} onSelectLayout={handleSelectPipelineLayout} />
+            </div>
+          </div>
+          {!isBoardLayout && !boardLoading && filterStatuses.length > 0 && (
+            <div className="pls-filter-row">
+              <span className="pls-filter-label">Status</span>
+              <PipelineStatusFilter
+                statuses={filterStatuses}
+                selectedStatusId={selectedBoardStatusId}
+                getStatusCount={getBoardStatusCount}
+                onSelectStatus={handleSelectBoardStatus}
+              />
+            </div>
+          )}
+        </div>
+      )}
 
       {/* ⭐ Overview unificado: barra de periodo + bandas Operations y
           Quality check (diseño "Unified Jobs View"). El tablero Pipeline
@@ -1045,35 +1055,6 @@ const HouseList = ({
             ]}
           />
         </>
-      )}
-
-      {viewMode === "board" && !isBoardLayout && isElementVisible("card_kpis") && (
-        <div className="dash-grid hv-kpi-grid">
-          {boardLoading ? (
-            <div className="hv-loading-text">Loading metrics...</div>
-          ) : (
-            boardStatuses.slice(0, 4).map((status, statusIndex) => (
-              <PipelineKpiCard
-                key={status.id}
-                status={status}
-                jobCount={getBoardStatusCount(status)}
-                icon={kpiIcons[statusIndex % kpiIcons.length]}
-                isActive={activeFilter === status.name}
-                onToggleFilter={handleToggleStatusFilter}
-              />
-            ))
-          )}
-        </div>
-      )}
-
-      {/* Filtro de status: todos los status de la pestaña (las tarjetas de arriba solo traen cuatro). */}
-      {viewMode === "board" && !isBoardLayout && !boardLoading && filterStatuses.length > 0 && (
-        <PipelineStatusFilter
-          statuses={filterStatuses}
-          selectedStatusId={selectedBoardStatusId}
-          getStatusCount={getBoardStatusCount}
-          onSelectStatus={handleSelectBoardStatus}
-        />
       )}
 
       {viewMode === "board" ? pipelineContent : (

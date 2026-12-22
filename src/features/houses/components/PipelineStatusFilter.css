@@ -9,24 +9,25 @@
   color: #334155;
   cursor: pointer;
   display: inline-flex;
-  font-size: 0.78rem;
+  font-size: 0.72rem;
   font-weight: 700;
   gap: 6px;
-  min-height: 32px;
-  padding: 0 12px;
+  letter-spacing: 0.03em;
+  min-height: 30px;
+  padding: 0 11px;
   text-transform: uppercase;
 }
 .psf-chip:hover { background: #f8fafc; }
 .psf-chip.active {
-  background: color-mix(in srgb, var(--psf-color, #0f172a) 12%, #ffffff);
-  border-color: var(--psf-color, #0f172a);
+  background: color-mix(in srgb, var(--psf-color, #1d4ed8) 10%, #ffffff);
+  border-color: color-mix(in srgb, var(--psf-color, #1d4ed8) 55%, #ffffff);
   color: #0f172a;
 }
 .psf-chip-count {
   background: #f1f5f9;
   border-radius: 999px;
   color: #475569;
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   font-weight: 800;
   min-width: 20px;
   padding: 1px 6px;

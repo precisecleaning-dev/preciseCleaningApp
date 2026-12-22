@@ -3830,3 +3830,8 @@ top 3 y la fila para agregar tareas: en su lugar un botón "Add Task" que abre e
   (campo `pipelineTableColumnIds`; regla nueva en security/firestore.rules: cada quien lee y escribe solo lo suyo)
   con copia en el navegador (`pc.pipeline.table.columns.<userId>`). Si la regla no está desplegada, el guardado
   falla y la elección queda solo en ese navegador (se avisa con un alert). "Office Notes" solo se ofrece con permiso.
+- Pipeline · barra limpia (12/2026, pedido de Jesús): se quitaron las tarjetas KPI de arriba del Pipeline (el filtro
+  de status ya trae todos los status con su conteo). Pestañas de Job Type, selector de vista, "Columns" y filtro de
+  status viven en una sola tarjeta (`.pls-toolbar`, PipelineLayoutSwitch.css), debajo del aviso de historial. La
+  tabla y las secciones de Board usan el alto de la pantalla. `PipelineKpiCard.tsx` y la opción "card_kpis" de
+  Configure Fields ya no se usan en el Pipeline (card_kpis sigue valiendo para el Overview).

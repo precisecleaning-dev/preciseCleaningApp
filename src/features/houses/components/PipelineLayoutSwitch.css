@@ -1,6 +1,6 @@
 /* Selector de vista del Pipeline (PipelineLayoutSwitch.tsx), la fila que
    comparte con las pestañas de Job Type y el botón "Columns" de la vista Table. */
-.pls-actions { align-items: flex-start; display: flex; flex-wrap: wrap; gap: 8px; }
+.pls-actions { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
 .pls-columns-btn {
   align-items: center;
   background: #fff;
@@ -16,7 +16,33 @@
   padding: 0 14px;
 }
 .pls-columns-btn:hover { background: #f1f5f9; }
-.pls-row { align-items: flex-start; display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; }
+.pls-filter-label {
+  color: #94a3b8;
+  flex-shrink: 0;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding-top: 8px;
+  text-transform: uppercase;
+}
+.pls-filter-row { align-items: flex-start; border-top: 1px solid #f1f5f9; display: flex; gap: 14px; padding-top: 12px; }
+.pls-row { align-items: center; display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; }
+/* Barra del Pipeline: una sola tarjeta con las pestañas, el selector de vista
+   y el filtro de status. Dentro de ella esos bloques no llevan margen propio. */
+.pls-toolbar {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+}
+.pls-toolbar .biz-tabs,
+.pls-toolbar .pls-switch,
+.pls-toolbar .psf-bar { margin-bottom: 0; }
 .pls-switch {
   background: #f1f5f9;
   border-radius: 12px;
@@ -36,8 +62,8 @@
   font-size: 0.85rem;
   font-weight: 700;
   gap: 6px;
-  min-height: 32px;
-  padding: 0 12px;
+  min-height: 34px;
+  padding: 0 14px;
 }
 .pls-option:hover { color: #0f172a; }
 .pls-option.active { background: #fff; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12); color: #1d4ed8; }
