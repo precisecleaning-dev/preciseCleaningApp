@@ -2,12 +2,12 @@
 //    indicadores y la lista (tabla unificada o tarjetas, o el tablero), con su
 //    propio estado de filtros. El detalle, el formulario y el cambio de status
 //    los abre HousesView (props on*). Extraído de HousesView.
-import { useCallback, useDeferredValue, useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useMemo, useState, type ReactNode } from "react";
 import {
   AlertTriangle, Briefcase, ChevronRight, Clock, CloudOff, FileSpreadsheet, FileText, Filter, Plus, Search, ShieldCheck,
-  Wrench,
+  Settings2, Wrench,
 } from "lucide-react";
-import type { Property, Status, SystemUser, UploadedOperationsSheet } from "../../../types/index";
+import type { PipelineLayout, PipelineTableColumnId, Property, Status, SystemUser, UploadedOperationsSheet } from "../../../types/index";
 import { propertiesService } from "../../../services/propertiesService";
 import { logActivity } from "../../../services/activityLogService";
 import { resolveCustomerName } from "../../../utils/customerDocs";
@@ -29,6 +29,12 @@ import KpiGrid from "../../../components/KpiGrid";
 import UnifiedJobsTable from "../../../components/UnifiedJobsTable";
 import PipelineBoardView from "../../../components/PipelineBoardView";
 import PipelineStatusFilter from "./PipelineStatusFilter";
+import PipelineJobTypeSection from "./PipelineJobTypeSection";
+import PipelineLayoutSwitch from "./PipelineLayoutSwitch";
+import PipelineTable from "./PipelineTable";
+import PipelineTableColumnsModal from "./PipelineTableColumnsModal";
+import { usePipelineTableColumns } from "../hooks/usePipelineTableColumns";
+import { usePipelineLayout } from "../hooks/usePipelineLayout";
 import PipelineKpiCard from "../../../components/PipelineKpiCard";
 import HistoryWindowNotice from "../../../components/HistoryWindowNotice";
 import type { StatusModalConfig } from "../../../components/StatusChangeModal";
@@ -51,6 +57,8 @@ import {
 
 // ⭐ Valor del filtro para "casas sin status" (no choca con ningún nombre real)
 const NO_STATUS_FILTER = "__NO_STATUS__";
+/** Vistas que ofrece el Pipeline. */
+const PIPELINE_LAYOUTS: readonly PipelineLayout[] = ["table", "pipeline", "board"];
 
 // ⭐ PERF: la lista de trabajos se pinta por bloques. Renderizar miles de
 //    filas de golpe era lo que hacía sentir la vista lenta al abrir.
@@ -129,6 +137,29 @@ const HouseList = ({
     setFilterJobTypeTab(jobTypeTab);
     setActiveFilter("All");
   }
+  // Vista del Pipeline: "table" (tabla), "pipeline" (columnas por status, la de
+  // siempre) o "board" (una sección por Job Type, cada una con su filtro de status).
+  const [pipelineLayout, setPipelineLayout] = usePipelineLayout(PIPELINE_LAYOUTS);
+  const isBoardLayout = viewMode === "board" && pipelineLayout === "board";
+  const isTableLayout = viewMode === "board" && pipelineLayout === "table";
+  // Columnas de la vista Table: cada usuario guarda las suyas ("Columns").
+  const { columnIds: tableColumnIds, saveColumnIds: saveTableColumnIds } = usePipelineTableColumns(currentUser?.id, isTableLayout);
+  const [isColumnsModalOpen, setIsColumnsModalOpen] = useState(false);
+  const [isSavingColumns, setIsSavingColumns] = useState(false);
+  const handleOpenColumnsModal = () => setIsColumnsModalOpen(true);
+  const handleCloseColumnsModal = () => setIsColumnsModalOpen(false);
+  const handleSaveTableColumns = async (nextColumnIds: PipelineTableColumnId[]) => {
+    setIsSavingColumns(true);
+    const wasSavedForUser = await saveTableColumnIds(nextColumnIds);
+    setIsSavingColumns(false);
+    setIsColumnsModalOpen(false);
+    if (!wasSavedForUser) alert("The columns were saved on this browser only. They could not be saved to your user.");
+  };
+  // Al cambiar de vista se quita el filtro de status: en Board cada sección tiene el suyo.
+  const handleSelectPipelineLayout = (nextLayout: PipelineLayout) => {
+    setPipelineLayout(nextLayout);
+    setActiveFilter("All");
+  };
   const [houseFilter, setHouseFilter] = useState("All");
   const [invoiceFilter, setInvoiceFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
@@ -622,6 +653,19 @@ const HouseList = ({
   const handleSelectBoardStatus = (status: Status | null) => setActiveFilter(status ? status.name : "All");
   //    Sin "Invoice": el tablero no tiene esa columna (las facturadas no se muestran).
   const filterStatuses = boardStatuses.filter((status) => status.name?.toLowerCase() !== "invoice");
+  // Vista Board: una sección por Job Type. En "All", los tipos con trabajos; en
+  // la pestaña de un tipo, solo ese. Cada sección usa los status de su tipo.
+  const boardSections = isBoardLayout && !boardLoading
+    ? jobTypes
+      .filter((jobType) => (isAllJobTypesTab ? (businessCounts[jobType.id] ?? 0) > 0 : jobType.id === jobTypeTab))
+      .map((jobType) => ({
+        jobType,
+        properties: boardProperties.filter((property) => houseJobTypeIds(property, cavalryKeys).includes(jobType.id)),
+        statuses: statusesForJobType(statuses, jobType.id, jobTypes)
+          .filter((status) => isStatusVisibleForRole(status.id) && status.name?.toLowerCase() !== "invoice"),
+      }))
+    : [];
+  const getPropertyJobTypes = (property: Property) => houseJobTypes(property, cavalryKeys, jobTypes);
   const selectedBoardStatusId = filterStatuses.find((status) => status.name === activeFilter)?.id ?? null;
 
   // ⭐ Lista del Overview (tabla y tarjetas con memo): handlers con identidad
@@ -667,6 +711,55 @@ const HouseList = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [recallHouseIds, statusIndex],
   );
+
+  // Contenido del Pipeline según la vista elegida. Se arma aquí (y no con
+  // ternarios dentro del JSX) porque son tres casos.
+  // ⭐ isOfficeNoteVisible: las notas internas solo llegan al tablero si el rol
+  //    puede verlas. Se decide AQUI, no dentro de la tarjeta, para que el dato
+  //    no se pase siquiera al componente cuando no hay permiso.
+  const sharedBoardProps = {
+    teams,
+    priorities,
+    getClientName,
+    getPropertyJobTypes,
+    onOpenPropertyDetail: onOpenDetail,
+    onStatusChange: handleQuickStatusChange,
+    canChangeStatus: !!canEdit,
+    isOfficeNoteVisible: canSeeOfficeNotes(),
+  };
+  let pipelineContent: ReactNode = (
+    <PipelineBoardView properties={boardProperties} statuses={boardStatuses} {...sharedBoardProps} />
+  );
+  if (isBoardLayout) {
+    pipelineContent = boardSections.length > 0
+      ? boardSections.map((section) => (
+        <PipelineJobTypeSection
+          key={section.jobType.id}
+          jobType={section.jobType}
+          properties={section.properties}
+          statuses={section.statuses}
+          {...sharedBoardProps}
+        />
+      ))
+      : !boardLoading && <p className="hv-board-empty">No jobs to show.</p>;
+  } else if (!boardLoading && boardStatuses.length === 0) {
+    pipelineContent = <p className="hv-board-empty">{emptyBoardMessage}</p>;
+  } else if (pipelineLayout === "table") {
+    // Los mismos trabajos que el tablero: los que caen en un status de la pestaña.
+    const tableProperties = boardProperties.filter((property) => {
+      const propertyStatus = findStatusOf(property);
+      return !!propertyStatus && filterStatuses.some((status) => status.id === propertyStatus.id);
+    });
+    pipelineContent = (
+      <PipelineTable
+        properties={tableProperties}
+        columnIds={tableColumnIds}
+        statuses={boardStatuses}
+        services={services}
+        {...sharedBoardProps}
+      />
+    );
+  }
 
   return (
     <>
@@ -775,7 +868,27 @@ const HouseList = ({
       </header>
 
       {viewMode === "board" && (
-        <BusinessTabs jobTypes={jobTypes} selectedJobTypeId={jobTypeTab} counts={boardLoading ? undefined : businessCounts} allCount={allJobTypesCount} />
+        <div className="pls-row">
+          <BusinessTabs jobTypes={jobTypes} selectedJobTypeId={jobTypeTab} counts={boardLoading ? undefined : businessCounts} allCount={allJobTypesCount} />
+          <div className="pls-actions">
+            {isTableLayout && (
+              <button type="button" className="pls-columns-btn" onClick={handleOpenColumnsModal}>
+                <Settings2 size={15} /> Columns
+              </button>
+            )}
+            <PipelineLayoutSwitch layouts={PIPELINE_LAYOUTS} selectedLayout={pipelineLayout} onSelectLayout={handleSelectPipelineLayout} />
+          </div>
+        </div>
+      )}
+
+      {isColumnsModalOpen && (
+        <PipelineTableColumnsModal
+          columnIds={tableColumnIds}
+          isOfficeNoteVisible={canSeeOfficeNotes()}
+          isSaving={isSavingColumns}
+          onSave={handleSaveTableColumns}
+          onClose={handleCloseColumnsModal}
+        />
       )}
 
       <HistoryWindowNotice />
@@ -934,7 +1047,7 @@ const HouseList = ({
         </>
       )}
 
-      {viewMode === "board" && isElementVisible("card_kpis") && (
+      {viewMode === "board" && !isBoardLayout && isElementVisible("card_kpis") && (
         <div className="dash-grid hv-kpi-grid">
           {boardLoading ? (
             <div className="hv-loading-text">Loading metrics...</div>
@@ -954,7 +1067,7 @@ const HouseList = ({
       )}
 
       {/* Filtro de status: todos los status de la pestaña (las tarjetas de arriba solo traen cuatro). */}
-      {viewMode === "board" && !boardLoading && filterStatuses.length > 0 && (
+      {viewMode === "board" && !isBoardLayout && !boardLoading && filterStatuses.length > 0 && (
         <PipelineStatusFilter
           statuses={filterStatuses}
           selectedStatusId={selectedBoardStatusId}
@@ -963,29 +1076,7 @@ const HouseList = ({
         />
       )}
 
-      {viewMode === "board" ? (
-        !boardLoading && boardStatuses.length === 0 ? (
-          <p className="hv-board-empty">
-            {emptyBoardMessage}
-          </p>
-        ) : (
-          /* ⭐ isOfficeNoteVisible: las notas internas solo llegan al tablero si el rol
-             puede verlas. Se decide AQUI, no dentro de la tarjeta, para que el dato
-             no se pase siquiera al componente cuando no hay permiso. */
-          <PipelineBoardView
-            properties={boardProperties}
-            statuses={boardStatuses}
-            teams={teams}
-            priorities={priorities}
-            getClientName={getClientName}
-            getPropertyJobTypes={(property) => houseJobTypes(property, cavalryKeys, jobTypes)}
-            onOpenPropertyDetail={onOpenDetail}
-            onStatusChange={handleQuickStatusChange}
-            canChangeStatus={!!canEdit}
-            isOfficeNoteVisible={canSeeOfficeNotes()}
-          />
-        )
-      ) : (
+      {viewMode === "board" ? pipelineContent : (
         <>
 
           {/* ⭐ Tabla unificada (escritorio) o tarjetas (móvil): solo se

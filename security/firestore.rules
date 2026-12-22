@@ -657,6 +657,12 @@ service cloud.firestore {
       allow delete: if canDo('Projects', 'd');
     }
 
+    // Preferencias de vista de cada usuario (columnas de la tabla del Pipeline):
+    // cada quien lee y escribe solo las suyas.
+    match /user_view_settings/{userId} {
+      allow read, write: if active() && byMe(userId);
+    }
+
     match /user_priorities/{userId} {
       allow read, write: if has('Task List');
     }

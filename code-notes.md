@@ -3816,3 +3816,17 @@ top 3 y la fila para agregar tareas: en su lugar un botón "Add Task" que abre e
 - Pipeline · filtro de status (12/2026, pedido de Jesús): debajo de las tarjetas KPI hay una barra con "All" y todos
   los status de la pestaña (PipelineStatusFilter, con su color y conteo). Usa el mismo `activeFilter` que las
   tarjetas KPI, así que las dos cosas se mueven juntas.
+- Pipeline · vistas (12/2026, pedido de Jesús): junto a las pestañas de Job Type hay un selector de vista
+  (PipelineLayoutSwitch; se recuerda por navegador en `pc.pipeline.layout`). "Pipeline" = columnas por status, la de
+  siempre. "Board" = una sección por Job Type (PipelineJobTypeSection) con su color, su propio filtro de status y su
+  tablero con los status de ese tipo; en "All" salen los tipos con trabajos y en la pestaña de un tipo solo ese. En
+  Board no se muestran las tarjetas KPI ni el filtro general. El contenido se arma en `pipelineContent` (HouseList).
+- Pipeline · vista Table (12/2026, pedido de Jesús): tercera vista del selector. PipelineTable muestra los mismos
+  trabajos del tablero (con el filtro de status y las tarjetas KPI) en una tabla con los colores del catálogo: borde
+  de la fila = primer Job Type, etiquetas de Job Type, status, equipo y prioridad. El status se cambia desde su
+  pastilla (mismo modal). Catálogo de columnas en features/houses/pipelineTableColumns.ts.
+- Pipeline · columnas de la tabla por usuario (12/2026, pedido de Jesús): en la vista Table el botón "Columns" abre
+  PipelineTableColumnsModal (qué columnas se ven y en qué orden). Se guarda en `user_view_settings/{userId}`
+  (campo `pipelineTableColumnIds`; regla nueva en security/firestore.rules: cada quien lee y escribe solo lo suyo)
+  con copia en el navegador (`pc.pipeline.table.columns.<userId>`). Si la regla no está desplegada, el guardado
+  falla y la elección queda solo en ese navegador (se avisa con un alert). "Office Notes" solo se ofrece con permiso.
