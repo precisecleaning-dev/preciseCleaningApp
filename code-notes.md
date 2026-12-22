@@ -3800,3 +3800,7 @@ top 3 y la fila para agregar tareas: en su lugar un botón "Add Task" que abre e
 - Quality Check · bloques plegables (12/2026, pedido de Jesús): "Casas pendientes de Quality Check" y "Casas en
   Recall" se abren y cierran desde su encabezado, con las mismas clases del bloque de reportes (`qcv-reports-toggle`).
   Arrancan abiertos y el estado no se recuerda al salir de la vista.
+- Quality Check · casa solo Carpet (12/2026, reporte de Isleny/Sandy): a una casa con Service Type solo "Carpet" el
+  panel le ofrecía únicamente el checklist de Carpet y no se podía hacer el QC de limpieza. Ahora
+  `checklistTypesForHouse` ofrece siempre el normal y, si la casa tiene Carpet, también el de Carpet (el inspector
+  elige). Sale elegido Carpet si es el único tipo de la casa; el normal en los demás casos.

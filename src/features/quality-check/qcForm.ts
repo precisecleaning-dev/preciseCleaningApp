@@ -65,23 +65,23 @@ export interface QcSection {
 export type QcAnswer = 'Yes' | 'No' | 'N/A';
 export const NOT_APPLICABLE_ANSWER: QcAnswer = 'N/A';
 
-/** Checklists que le tocan a una casa según su Service Type: el de Carpet si
- *  tiene "Carpet" y el normal si tiene otro tipo o ninguno. Con los dos, el
- *  inspector elige. `availableTypes` = los que tienen áreas con tareas: un
- *  checklist sin cargar no se ofrece (queda el normal). */
+/** Checklists que se ofrecen en una casa según su Service Type. El normal (de
+ *  limpieza) se ofrece SIEMPRE; el de Carpet, además, si la casa tiene "Carpet".
+ *  Con los dos, el inspector elige: una casa marcada solo como Carpet también
+ *  puede necesitar el QC de limpieza. El primero de la lista es el que sale
+ *  elegido: Carpet si es el único tipo de la casa, el normal en los demás casos.
+ *  `availableTypes` = los que tienen áreas con tareas: un checklist sin cargar
+ *  no se ofrece (queda el normal). */
 export function checklistTypesForHouse(
   serviceTypes: readonly HouseServiceType[] | undefined,
   availableTypes: ReadonlySet<QcChecklistType>,
 ): QcChecklistType[] {
   const houseTypes = serviceTypes ?? [];
-  const wantsCarpet = houseTypes.includes('Carpet');
-  const wantsNormal = houseTypes.length === 0 || houseTypes.some((serviceType) => serviceType !== 'Carpet');
-  const wantedTypes: QcChecklistType[] = [
-    ...(wantsNormal ? ['normal' as const] : []),
-    ...(wantsCarpet ? ['carpet' as const] : []),
-  ];
-  const offeredTypes = wantedTypes.filter((checklistType) => availableTypes.has(checklistType));
-  return offeredTypes.length > 0 ? offeredTypes : ['normal'];
+  const wantsCarpet = houseTypes.includes('Carpet') && availableTypes.has('carpet');
+  if (!wantsCarpet) return ['normal'];
+  if (!availableTypes.has('normal')) return ['carpet'];
+  const isCarpetOnly = houseTypes.every((serviceType) => serviceType === 'Carpet');
+  return isCarpetOnly ? ['carpet', 'normal'] : ['normal', 'carpet'];
 }
 
 /** Checklist de un QC que se reabre: el guardado; si es de antes de que se
