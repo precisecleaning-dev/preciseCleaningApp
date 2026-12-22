@@ -1,0 +1,24 @@
+/* Sección de un Job Type en la vista Board (PipelineJobTypeSection.tsx).
+   --pjs-color = color del Job Type (lo pone el componente). */
+.pjs-section {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  border-top: 4px solid var(--pjs-color);
+  margin-bottom: 20px;
+  padding: 16px;
+}
+.pjs-header { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+.pjs-dot { background: var(--pjs-color); border-radius: 50%; flex-shrink: 0; height: 12px; width: 12px; }
+.pjs-title { color: #0f172a; font-size: 1.1rem; font-weight: 800; margin: 0; }
+.pjs-count {
+  background: color-mix(in srgb, var(--pjs-color) 14%, #ffffff);
+  border-radius: 999px;
+  color: color-mix(in srgb, var(--pjs-color) 80%, #000000);
+  font-size: 0.8rem;
+  font-weight: 800;
+  padding: 2px 10px;
+}
+.pjs-description { color: #64748b; font-size: 0.82rem; }
+/* Cada tablero tiene su alto: las columnas hacen scroll por dentro. */
+.pjs-board { display: flex; flex-direction: column; height: 520px; }

@@ -28,6 +28,7 @@ import PeriodBar from "../../../components/PeriodBar";
 import KpiGrid from "../../../components/KpiGrid";
 import UnifiedJobsTable from "../../../components/UnifiedJobsTable";
 import PipelineBoardView from "../../../components/PipelineBoardView";
+import PipelineStatusFilter from "./PipelineStatusFilter";
 import PipelineKpiCard from "../../../components/PipelineKpiCard";
 import HistoryWindowNotice from "../../../components/HistoryWindowNotice";
 import type { StatusModalConfig } from "../../../components/StatusChangeModal";
@@ -45,7 +46,7 @@ import VirtualItems from "../../../shared/components/VirtualItems";
 import BusinessTabs from "../../../shared/components/BusinessTabs";
 import { useJobTypeTabs } from "../../../shared/hooks/useJobTypeTabs";
 import {
-  cavalryClientKeys, houseJobTypeIds, houseJobTypes, statusBusinessOfJobType, statusesForBusiness, statusInBusiness,
+  cavalryClientKeys, houseJobTypeIds, houseJobTypes, statusBusinessOfJobType, statusesForJobType, statusesForJobTypes,
 } from "../../../shared/utils/businesses";
 
 // ⭐ Valor del filtro para "casas sin status" (no choca con ningún nombre real)
@@ -228,13 +229,13 @@ const HouseList = ({
   // en el Form Order de esa empresa. Sin clientes todavía no se sabe qué casa
   // es de quién: el tablero espera.
   const boardLoading = !statusesLoaded || !customersLoaded;
-  //    En "All" salen los status de todas las empresas (los de Normal en su
-  //    orden y después los que son solo de Cavalry).
-  const roleVisibleStatuses = boardLoading ? [] : statuses.filter((status) => isStatusVisibleForRole(status.id));
-  const normalBoardStatuses = statusesForBusiness(roleVisibleStatuses, "Normal");
-  const boardStatuses = isAllJobTypesTab
-    ? [...normalBoardStatuses, ...statusesForBusiness(roleVisibleStatuses, "Cavalry").filter((status) => !normalBoardStatuses.includes(status))]
-    : statusesForBusiness(roleVisibleStatuses, business);
+  //    Cada Job Type usa los status que lo marcan en Settings → Status (sin
+  //    ninguno, los de Normal). En "All" salen los de todos: los de Normal en
+  //    su orden y después los que agregan los demás tipos.
+  const jobTypeStatuses = isAllJobTypesTab
+    ? statusesForJobTypes(statuses, jobTypes.map((jobType) => jobType.id), jobTypes)
+    : statusesForJobType(statuses, jobTypeTab, jobTypes);
+  const boardStatuses = boardLoading ? [] : jobTypeStatuses.filter((status) => isStatusVisibleForRole(status.id));
   // Casas de cada Job Type en su tablero, para el conteo de las pestañas. Una
   // casa con varios tipos cuenta en cada una de sus pestañas.
   const emptyBoardMessage = isAllJobTypesTab
@@ -245,18 +246,20 @@ const HouseList = ({
     const counts: Record<string, number> = {};
     let allCount = 0;
     if (!separateBusiness || boardLoading) return { businessCounts: counts, allJobTypesCount: allCount };
+    const statusIdsByJobType = new Map(jobTypes.map((jobType) =>
+      [jobType.id, new Set(statusesForJobType(statuses, jobType.id, jobTypes).map((status) => status.id))] as const));
     for (const p of scopedProperties) {
       const st = findStatusOf(p);
       if (!st || isHiddenPipelineStatus(p, true) || !isStatusVisibleForRole(st.id)) continue;
       allCount += 1;
       for (const jobTypeId of houseJobTypeIds(p, cavalryKeys)) {
-        if (statusInBusiness(st, statusBusinessOfJobType(jobTypeId))) counts[jobTypeId] = (counts[jobTypeId] ?? 0) + 1;
+        if (statusIdsByJobType.get(jobTypeId)?.has(st.id)) counts[jobTypeId] = (counts[jobTypeId] ?? 0) + 1;
       }
     }
     return { businessCounts: counts, allJobTypesCount: allCount };
     // findStatusOf e isHiddenPipelineStatus cambian con statusIndex; isStatusVisibleForRole, con el rol y formConfig
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [separateBusiness, boardLoading, scopedProperties, cavalryKeys, statusIndex, formConfig, currentUser?.roleId, isSuperAdmin]);
+  }, [separateBusiness, boardLoading, scopedProperties, cavalryKeys, statusIndex, jobTypes, formConfig, currentUser?.roleId, isSuperAdmin]);
   // Casas por status (tarjetas KPI del tablero), en un solo recorrido. Se cuenta
   // por el status RESUELTO (findStatusInIndex: id o nombre, sin mayúsculas ni
   // espacios de más), la misma regla que usan el tablero y la pastilla.
@@ -615,6 +618,11 @@ const HouseList = ({
   /** Filtra el tablero por ese status; si ya estaba filtrado, lo quita. */
   const handleToggleStatusFilter = (status: Status) =>
     setActiveFilter(activeFilter === status.name ? "All" : status.name);
+  /** Filtro de status del Pipeline (PipelineStatusFilter): null = todos. */
+  const handleSelectBoardStatus = (status: Status | null) => setActiveFilter(status ? status.name : "All");
+  //    Sin "Invoice": el tablero no tiene esa columna (las facturadas no se muestran).
+  const filterStatuses = boardStatuses.filter((status) => status.name?.toLowerCase() !== "invoice");
+  const selectedBoardStatusId = filterStatuses.find((status) => status.name === activeFilter)?.id ?? null;
 
   // ⭐ Lista del Overview (tabla y tarjetas con memo): handlers con identidad
   //    fija, así escribir en el formulario de la casa no vuelve a dibujarla.
@@ -943,6 +951,16 @@ const HouseList = ({
             ))
           )}
         </div>
+      )}
+
+      {/* Filtro de status: todos los status de la pestaña (las tarjetas de arriba solo traen cuatro). */}
+      {viewMode === "board" && !boardLoading && filterStatuses.length > 0 && (
+        <PipelineStatusFilter
+          statuses={filterStatuses}
+          selectedStatusId={selectedBoardStatusId}
+          getStatusCount={getBoardStatusCount}
+          onSelectStatus={handleSelectBoardStatus}
+        />
       )}
 
       {viewMode === "board" ? (

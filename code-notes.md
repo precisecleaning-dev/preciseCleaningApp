@@ -3804,3 +3804,15 @@ top 3 y la fila para agregar tareas: en su lugar un botón "Add Task" que abre e
   panel le ofrecía únicamente el checklist de Carpet y no se podía hacer el QC de limpieza. Ahora
   `checklistTypesForHouse` ofrece siempre el normal y, si la casa tiene Carpet, también el de Carpet (el inspector
   elige). Sale elegido Carpet si es el único tipo de la casa; el normal en los demás casos.
+- Job Type · nombre editable (12/2026, pedido de Jesús): Normal, Cavalry y Carpet también se pueden renombrar en
+  Settings → Job Type. Su id no cambia (es lo que guardan las casas y lo que usan las reglas: QC de Carpet, clientes
+  de Cavalry), solo la etiqueta que se muestra. Siguen sin poder borrarse.
+- Status por Job Type (12/2026, pedido de Jesús): en Settings → Status el campo "Business" pasó a "Job Types" y se
+  marca desde el catálogo Job Type. Se guardan los ids en el mismo campo `business` ("Normal, Cavalry" ya eran ids:
+  nada que migrar). Cada pestaña del Pipeline y el formulario de la casa usan `statusesForJobType` /
+  `statusesForHouse` (shared/utils/businesses.ts); un tipo sin status marcados usa los de Normal. Facturación y los
+  datos de prueba siguen con `statusBusinesses` (Normal/Cavalry): un status marcado solo para otro tipo cuenta ahí
+  como Normal. "Form Order (Cavalry)" sigue siendo el único orden propio.
+- Pipeline · filtro de status (12/2026, pedido de Jesús): debajo de las tarjetas KPI hay una barra con "All" y todos
+  los status de la pestaña (PipelineStatusFilter, con su color y conteo). Usa el mismo `activeFilter` que las
+  tarjetas KPI, así que las dos cosas se mueven juntas.

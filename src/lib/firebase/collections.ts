@@ -32,6 +32,8 @@ export const COLLECTIONS = {
   userTasks: 'user_tasks',
   taskProjects: 'task_projects',
   userPriorities: 'user_priorities',
+  // Preferencias de vista de cada usuario (columnas de la tabla del Pipeline)
+  userViewSettings: 'user_view_settings',
   // Usuarios, bitácora y avisos
   systemUsers: 'system_users',
   userAccess: 'user_access',

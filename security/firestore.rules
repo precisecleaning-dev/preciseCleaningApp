@@ -158,7 +158,8 @@ service cloud.firestore {
         'settings_statuses', 'settings_teams', 'settings_priorities',
         'settings_services', 'settings_products', 'settings_tax',
         'settings_places', 'settings_tasks', 'settings_categories',
-        'settings_responsables', 'settings_payment_methods', 'settings_businesses'
+        'settings_responsables', 'settings_payment_methods', 'settings_businesses',
+        'settings_job_types'
       ];
     }
     match /{col}/{docId} {

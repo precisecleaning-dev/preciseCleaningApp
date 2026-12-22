@@ -24,7 +24,7 @@ import { formatDate, dateSortValue, todayIso } from "../../../utils/dateFormat";
 import { getRelationName } from "../../../utils/relations";
 import { stampInvoiceEntry } from "../../../utils/invoiceEntry";
 import {
-  cavalryClientKeys, getNewHouseStatusId, houseStatusBusiness, statusesForBusiness,
+  cavalryClientKeys, getNewHouseStatusId, statusesForBusiness, statusesForHouse,
 } from "../../../shared/utils/businesses";
 import { isCarpetServiceMissing } from "../../../shared/utils/houseServiceType";
 import PhotoSection from "../../../components/PhotoSection";
@@ -44,6 +44,8 @@ import { useHousePhotos } from "../hooks/useHousePhotos";
 import SearchableSelect from "../../../shared/components/SearchableSelect";
 import CarpetServiceNotice from "./CarpetServiceNotice";
 import ServiceTypePicker from "./ServiceTypePicker";
+import { useLiveData } from "../../../shared/data/liveCollections";
+import { resolveJobTypes } from "../../../shared/utils/jobTypes";
 import CustomerQuickModal from "./CustomerQuickModal";
 import RecurrenceField from "./RecurrenceField";
 import { NEXT_CREATE_NOT_CALCULATED, normalizeRecurrence } from "../houseRecurrence";
@@ -459,14 +461,16 @@ const HouseForm = ({
     onClose();
   };
 
-  // ⭐ STATUS POR EMPRESA: el selector solo ofrece los status de la empresa de
-  //    la casa, en su Form Order. Es Cavalry si "Cavalry" es uno de sus Service
-  //    Types; sin ningún tipo marcado decide el cliente (Cavalry si su tipo es
-  //    Cavalry). Todo lo demás (Normal, Carpet, tipos nuevos) usa los de Normal. Si la casa ya tiene un status que no es de su
-  //    empresa (casas viejas), se sigue mostrando para no perderlo.
+  // ⭐ STATUS POR JOB TYPE: el selector solo ofrece los status de los Job Types
+  //    de la casa (sus Service Types; sin ninguno decide el cliente: Cavalry o
+  //    Normal). Un tipo sin status marcados en Settings usa los de Normal. Si
+  //    la casa ya tiene un status que no es de sus tipos (casas viejas), se
+  //    sigue mostrando para no perderlo.
+  const jobTypes = resolveJobTypes(useLiveData("jobTypes"));
   const cavalryClientKeySet = useMemo(() => cavalryClientKeys(customersList), [customersList]);
-  const propertyBusiness = houseStatusBusiness({ client: formData.client, serviceTypes: formData.serviceTypes }, cavalryClientKeySet);
-  const propertyBusinessStatuses = statusesForBusiness(statuses, propertyBusiness);
+  const propertyBusinessStatuses = statusesForHouse(
+    statuses, { client: formData.client, serviceTypes: formData.serviceTypes }, cavalryClientKeySet, jobTypes,
+  );
   const currentPropertyStatus = statusIndex.get(String(formData.statusId ?? ""));
   const isCurrentStatusOutsideBusiness = !!currentPropertyStatus
     && !propertyBusinessStatuses.some((status) => status.id === currentPropertyStatus.id);
@@ -477,8 +481,9 @@ const HouseForm = ({
   /** Status que queda al cambiar de cliente: el mismo si es de la empresa del
    *  cliente nuevo; si no, el inicial de esa empresa (getNewHouseStatusId). */
   const getStatusIdForCustomer = (customerId: string): string => {
-    const customerBusiness = houseStatusBusiness({ client: customerId, serviceTypes: formData.serviceTypes }, cavalryClientKeySet);
-    const customerBusinessStatuses = statusesForBusiness(statuses, customerBusiness);
+    const customerBusinessStatuses = statusesForHouse(
+      statuses, { client: customerId, serviceTypes: formData.serviceTypes }, cavalryClientKeySet, jobTypes,
+    );
     const isStatusInCustomerBusiness = customerBusinessStatuses
       .some((status) => status.id === formData.statusId || status.name === formData.statusId);
     return isStatusInCustomerBusiness ? formData.statusId : getNewHouseStatusId(customerBusinessStatuses) || formData.statusId;

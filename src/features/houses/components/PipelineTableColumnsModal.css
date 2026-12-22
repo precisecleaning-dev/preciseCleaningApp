@@ -1,0 +1,53 @@
+/* Diálogo "Configure columns" (PipelineTableColumnsModal.tsx). El fondo y la
+   tarjeta son las globales .modal-overlay-centered y .modal-50 (index.css). */
+.ptc-body { display: flex; flex-direction: column; gap: 12px; overflow-y: auto; padding: 16px 24px; }
+.ptc-cancel,
+.ptc-reset,
+.ptc-save {
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 0.92rem;
+  font-weight: 600;
+  padding: 10px 18px;
+}
+.ptc-cancel,
+.ptc-reset { background: #fff; border: 1px solid #d1d5db; color: #374151; }
+.ptc-cancel:hover:not(:disabled),
+.ptc-reset:hover:not(:disabled) { background: #f9fafb; }
+.ptc-card { background: #fff; border-radius: 16px; display: flex; flex-direction: column; max-height: 90vh; overflow: hidden; }
+.ptc-check { align-items: center; color: #0f172a; cursor: pointer; display: flex; flex: 1 1 auto; font-size: 0.92rem; font-weight: 600; gap: 10px; }
+.ptc-close { background: transparent; border: 0; color: #64748b; cursor: pointer; min-height: 0; padding: 4px; }
+.ptc-footer { border-top: 1px solid #e5e7eb; display: flex; gap: 10px; justify-content: flex-end; padding: 14px 24px; }
+.ptc-header { align-items: center; border-bottom: 1px solid #e5e7eb; display: flex; justify-content: space-between; padding: 18px 24px; }
+.ptc-help { color: #64748b; font-size: 0.85rem; margin: 0; }
+.ptc-item {
+  align-items: center;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  display: flex;
+  gap: 10px;
+  padding: 8px 12px;
+}
+.ptc-list { display: flex; flex-direction: column; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.ptc-move {
+  align-items: center;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  color: #334155;
+  cursor: pointer;
+  display: inline-flex;
+  height: 30px;
+  justify-content: center;
+  min-height: 0;
+  padding: 0;
+  width: 30px;
+}
+.ptc-move:disabled { cursor: default; opacity: 0.4; }
+.ptc-move:hover:not(:disabled) { background: #eef2ff; }
+.ptc-moves { display: inline-flex; flex-shrink: 0; gap: 4px; }
+.ptc-reset { margin-right: auto; }
+.ptc-save { background: #2563eb; border: 1px solid #2563eb; color: #fff; }
+.ptc-save:disabled { cursor: default; opacity: 0.5; }
+.ptc-save:hover:not(:disabled) { background: #1d4ed8; }
+.ptc-title { color: #0f172a; font-size: 1.1rem; font-weight: 800; margin: 0; }

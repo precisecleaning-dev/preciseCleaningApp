@@ -102,6 +102,63 @@ export const statusBusinessOfJobType = (jobTypeId: string): BusinessName =>
 export const houseStatusBusiness = (house: Pick<Property, 'client' | 'serviceTypes'>, cavalryKeys: Set<string>): BusinessName =>
   (houseJobTypeIds(house, cavalryKeys).includes(CAVALRY_JOB_TYPE_ID) ? 'Cavalry' : 'Normal');
 
+// ============================================================================
+// STATUS POR JOB TYPE (12/2026). Cada status elige en Settings → Status los Job
+// Types en los que se usa. Se guardan sus ids en el mismo campo `business`,
+// separados por coma: los ids de Normal y Cavalry son los valores de siempre
+// ("Normal", "Cavalry"), así que no hay nada que migrar. Un Job Type sin
+// ningún status marcado usa los de Normal.
+// ============================================================================
+
+/** Job Types (ids) de un status. Sin ninguno del catálogo (campo vacío o un
+ *  código viejo de AppSheet) cuenta como Normal. */
+export const statusJobTypeIds = (business: string | undefined, jobTypes: readonly JobType[]): string[] => {
+  const savedIds = String(business || '').split(',').map((part) => part.trim().toLowerCase());
+  const foundIds = jobTypes.map((jobType) => jobType.id).filter((jobTypeId) => savedIds.includes(jobTypeId.toLowerCase()));
+  return foundIds.length > 0 ? foundIds : [NORMAL_JOB_TYPE_ID];
+};
+
+/**
+ * Status de un Job Type, en su orden (Cavalry tiene su propio Form Order). Si
+ * ese tipo no tiene ninguno marcado, los de Normal. Recibe TODOS los status:
+ * filtrar antes por rol haría caer en los de Normal a quien no ve los propios.
+ */
+export const statusesForJobType = (statuses: readonly Status[], jobTypeId: string, jobTypes: readonly JobType[]): Status[] => {
+  const statusesOf = (wantedJobTypeId: string) =>
+    statuses.filter((status) => statusJobTypeIds(status.business, jobTypes).includes(wantedJobTypeId));
+  const ownStatuses = statusesOf(jobTypeId);
+  const jobTypeStatuses = ownStatuses.length > 0 ? ownStatuses : statusesOf(NORMAL_JOB_TYPE_ID);
+  const orderBusiness = statusBusinessOfJobType(jobTypeId);
+  return [...jobTypeStatuses].sort((firstStatus, secondStatus) =>
+    statusOrderIn(firstStatus, orderBusiness) - statusOrderIn(secondStatus, orderBusiness));
+};
+
+/** Status de varios Job Types sin repetir: los del primero en su orden y
+ *  después los que agregan los demás (pestaña "All", casa con varios tipos). */
+export const statusesForJobTypes = (
+  statuses: readonly Status[], jobTypeIds: readonly string[], jobTypes: readonly JobType[],
+): Status[] => {
+  const mergedStatuses: Status[] = [];
+  jobTypeIds.forEach((jobTypeId) => {
+    statusesForJobType(statuses, jobTypeId, jobTypes).forEach((status) => {
+      if (!mergedStatuses.includes(status)) mergedStatuses.push(status);
+    });
+  });
+  return mergedStatuses;
+};
+
+/** Status que ofrece el formulario de una casa: los de sus Job Types. Con
+ *  Cavalry entre ellos van primero los de Cavalry, en su orden. */
+export const statusesForHouse = (
+  statuses: readonly Status[], house: Pick<Property, 'client' | 'serviceTypes'>, cavalryKeys: Set<string>, jobTypes: readonly JobType[],
+): Status[] => {
+  const houseTypeIds = houseJobTypeIds(house, cavalryKeys);
+  const orderedTypeIds = houseTypeIds.includes(CAVALRY_JOB_TYPE_ID)
+    ? [CAVALRY_JOB_TYPE_ID, ...houseTypeIds.filter((jobTypeId) => jobTypeId !== CAVALRY_JOB_TYPE_ID)]
+    : houseTypeIds;
+  return statusesForJobTypes(statuses, orderedTypeIds, jobTypes);
+};
+
 /** Nombre del status con el que nace una casa nueva ("Needs to be schedule", con o sin la "d" final). */
 const NEW_HOUSE_STATUS_PATTERN = /^needs to be scheduled?$/i;
 

@@ -14,11 +14,11 @@ import { useLiveCollection } from '../shared/data/liveCollections';
 import CustomSelect from '../components/CustomSelect';
 import './SettingsView.css';
 import MenuButton from '../shared/components/MenuButton';
-import { BUSINESSES, statusBusinesses, statusInBusiness, type BusinessName } from '../shared/utils/businesses';
+import { statusJobTypeIds } from '../shared/utils/businesses';
 import { loadCarpetChecklist } from '../features/quality-check/services/carpetChecklist';
 import { QC_CHECKLIST_OPTIONS, placeChecklistType } from '../utils/qcCatalog';
 import type { QcChecklistType } from '../types/index';
-import { isSystemJobType, jobTypeColor, resolveJobTypes } from '../shared/utils/jobTypes';
+import { CAVALRY_JOB_TYPE_ID, isSystemJobType, jobTypeColor, jobTypeName, resolveJobTypes } from '../shared/utils/jobTypes';
 
 const settingsOptions: SettingOption[] = [
   { id: 'category', label: 'Category Expenses', icon: Tags },
@@ -215,14 +215,19 @@ export default function SettingsView({ currentSettingView, setCurrentSettingView
     }
   };
 
-  // Empresas del status en el formulario: al menos una (la última marcada no se quita).
-  const formStatusBusinesses = statusBusinesses(formData.business);
-  const toggleStatusBusiness = (business: BusinessName) => {
-    const next = formStatusBusinesses.includes(business)
-      ? formStatusBusinesses.filter((b) => b !== business)
-      : BUSINESSES.filter((b) => b === business || formStatusBusinesses.includes(b));
-    setFormData({ ...formData, business: next.join(', ') });
+  // Job Types del status en el formulario (del catálogo Job Type): al menos uno
+  // (el último marcado no se quita). Se guardan sus ids en `business`.
+  const formStatusJobTypeIds = statusJobTypeIds(formData.business, jobTypes);
+  const handleToggleStatusJobType = (jobTypeId: string) => {
+    const nextJobTypeIds = jobTypes
+      .map((jobType) => jobType.id)
+      .filter((id) => (id === jobTypeId ? !formStatusJobTypeIds.includes(id) : formStatusJobTypeIds.includes(id)));
+    setFormData({ ...formData, business: nextJobTypeIds.join(', ') });
   };
+  /** Nombres de los Job Types de un status, para la lista y el detalle. */
+  const statusJobTypeNames = (business?: string): string =>
+    statusJobTypeIds(business, jobTypes).map((jobTypeId) => jobTypeName(jobTypeId, jobTypes)).join(', ');
+  const isCavalryStatus = (business?: string): boolean => statusJobTypeIds(business, jobTypes).includes(CAVALRY_JOB_TYPE_ID);
 
   const handleSave = async () => {
     if (currentSettingView === 'team_catalog') {
@@ -265,13 +270,13 @@ export default function SettingsView({ currentSettingView, setCurrentSettingView
       // Campos según el catálogo que se edita (estructura dinámica a propósito).
       const dataToSave: Record<string, unknown> = { name: formData.name };
       if (['team','priority','service'].includes(currentSettingView)) dataToSave.business = formData.business;
-      // Status: el código viejo de AppSheet se reemplaza por la empresa (Normal si no tenía).
-      if (currentSettingView === 'status') dataToSave.business = formStatusBusinesses.join(', ');
+      // Status: se guardan los ids de sus Job Types (el código viejo de AppSheet se reemplaza por Normal).
+      if (currentSettingView === 'status') dataToSave.business = formStatusJobTypeIds.join(', ');
       if (['team','responsable','priority','status','job_type'].includes(currentSettingView)) dataToSave.color = formData.color;
       if (currentSettingView === 'job_type') dataToSave.description = formData.description.trim();
       if (currentSettingView === 'status') {
         dataToSave.order = formData.order;
-        dataToSave.cavalryOrder = formStatusBusinesses.includes('Cavalry') ? formData.cavalryOrder : '';
+        dataToSave.cavalryOrder = formStatusJobTypeIds.includes(CAVALRY_JOB_TYPE_ID) ? formData.cavalryOrder : '';
         dataToSave.showInDashboard = formData.showInDashboard;
         dataToSave.dashboardOrder = formData.dashboardOrder;
       }
@@ -285,9 +290,9 @@ export default function SettingsView({ currentSettingView, setCurrentSettingView
 
       let finalId: string;
       if (selectedItem && currentSettingView === 'job_type' && isSystemJobType(selectedItem.id)) {
-        // Tipo de sistema: su documento puede no existir todavía y su nombre no cambia.
+        // Tipo de sistema: su documento puede no existir todavía (se crea con su id fijo).
         finalId = selectedItem.id;
-        await settingsService.upsert(colName, finalId, { ...dataToSave, name: selectedItem.name });
+        await settingsService.upsert(colName, finalId, { ...dataToSave, name: formData.name.trim() });
       } else if (selectedItem) {
         finalId = selectedItem.id;
         await settingsService.update(colName, finalId, dataToSave);
@@ -508,7 +513,7 @@ export default function SettingsView({ currentSettingView, setCurrentSettingView
                               <th className="stv-th">Order</th>
                               <th className="stv-th">Cavalry Order</th>
                               <th className="stv-th">Name</th>
-                              <th className="stv-th">Business</th>
+                              <th className="stv-th">Job Types</th>
                               <th className="stv-th center">In Dash?</th>
                               <th className="stv-th center">Dash Order</th>
                               <th className="stv-th">Color</th>
@@ -605,9 +610,9 @@ export default function SettingsView({ currentSettingView, setCurrentSettingView
                     {currentSettingView === 'status' && statuses.map((status) => (
                       <tr key={status.id} onClick={() => handleOpenDetail(status)} className="stv-row">
                         <td data-label="Order" className="stv-td">{status.order}</td>
-                        <td data-label="Cavalry Order" className="stv-td">{statusInBusiness(status, 'Cavalry') && status.cavalryOrder ? status.cavalryOrder : '-'}</td>
+                        <td data-label="Cavalry Order" className="stv-td">{isCavalryStatus(status.business) && status.cavalryOrder ? status.cavalryOrder : '-'}</td>
                         <td data-label="Name" className="stv-td strong">{status.name}</td>
-                        <td data-label="Business" className="stv-td muted">{statusBusinesses(status.business).join(', ')}</td>
+                        <td data-label="Job Types" className="stv-td muted">{statusJobTypeNames(status.business)}</td>
                         <td data-label="In Dash?" className="stv-td center">
                           <span className={`stv-dash-badge${status.showInDashboard ? ' on' : ''}`}>
                             {status.showInDashboard ? 'Yes' : 'No'}
@@ -780,9 +785,9 @@ export default function SettingsView({ currentSettingView, setCurrentSettingView
                        currentSettingView === 'business' ? 'Business Name' :
                        currentSettingView === 'payment' ? 'Payment Method' : 'Name'} <span className="stv-required-mark">*</span>
                     </label>
-                    <input type="text" autoFocus={currentSettingView !== 'status'} className="stv-input" disabled={isSystemJobTypeItem} value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && handleSave()} />
+                    <input type="text" autoFocus={currentSettingView !== 'status'} className="stv-input" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && handleSave()} />
                     {isSystemJobTypeItem && (
-                      <p className="stv-field-note">System job type: the name is fixed because Quality Check and the status boards depend on it.</p>
+                      <p className="stv-field-note">System job type: you can rename it, but it cannot be deleted.</p>
                     )}
                   </div>
 
@@ -829,22 +834,24 @@ export default function SettingsView({ currentSettingView, setCurrentSettingView
 
                   {currentSettingView === 'status' && (
                     <fieldset className="stv-form-group stv-fieldset">
-                      <legend className="stv-label">Business <span className="stv-required-mark">*</span></legend>
+                      <legend className="stv-label">Job Types <span className="stv-required-mark">*</span></legend>
                       <div className="stv-business-options">
-                        {BUSINESSES.map((b) => {
-                          const checked = formStatusBusinesses.includes(b);
+                        {jobTypes.map((jobType) => {
+                          const isChecked = formStatusJobTypeIds.includes(jobType.id);
                           return (
-                            <label key={b} className="stv-form-group checkbox-row">
-                              <input type="checkbox" className="stv-checkbox" checked={checked} disabled={checked && formStatusBusinesses.length === 1} onChange={() => toggleStatusBusiness(b)} />
-                              <span className="stv-label inline">{b}</span>
+                            <label key={jobType.id} className="stv-form-group checkbox-row">
+                              <input type="checkbox" className="stv-checkbox" checked={isChecked} disabled={isChecked && formStatusJobTypeIds.length === 1} onChange={() => handleToggleStatusJobType(jobType.id)} />
+                              <span className="stv-color-dot sz-16" style={{ '--dot-color': jobTypeColor(jobType) } as CSSProperties}></span>
+                              <span className="stv-label inline">{jobType.name}</span>
                             </label>
                           );
                         })}
                       </div>
+                      <p className="stv-field-note">The status shows in the pipeline of each checked job type. A job type with no status of its own uses the Normal ones.</p>
                     </fieldset>
                   )}
 
-                  {currentSettingView === 'status' && formStatusBusinesses.includes('Cavalry') && (
+                  {currentSettingView === 'status' && formStatusJobTypeIds.includes(CAVALRY_JOB_TYPE_ID) && (
                     <div className="stv-form-group">
                       <label className="stv-label">Form Order (Cavalry)</label>
                       <input type="number" className="stv-input" placeholder="Same as Form Order" value={formData.cavalryOrder} onChange={(e) => setFormData({ ...formData, cavalryOrder: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && handleSave()} />
@@ -970,7 +977,7 @@ export default function SettingsView({ currentSettingView, setCurrentSettingView
                   {currentSettingView === 'status' && (
                     <div className="stv-detail-item"><dt className="stv-detail-label">Form Order</dt><dd className="stv-detail-value">{selectedItem.order}</dd></div>
                   )}
-                  {currentSettingView === 'status' && statusInBusiness(selectedItem, 'Cavalry') && (
+                  {currentSettingView === 'status' && isCavalryStatus(selectedItem.business) && (
                     <div className="stv-detail-item"><dt className="stv-detail-label">Form Order (Cavalry)</dt><dd className="stv-detail-value">{selectedItem.cavalryOrder || 'Same as Form Order'}</dd></div>
                   )}
                   {currentSettingView === 'task' && (
@@ -996,7 +1003,7 @@ export default function SettingsView({ currentSettingView, setCurrentSettingView
                   )}
 
                   {(currentSettingView === 'team' || currentSettingView === 'priority' || currentSettingView === 'status' || currentSettingView === 'service') && (
-                    <div className="stv-detail-item"><dt className="stv-detail-label">Business</dt><dd className="stv-detail-value">{currentSettingView === 'status' ? statusBusinesses(selectedItem.business).join(', ') : (selectedItem.business || 'N/A')}</dd></div>
+                    <div className="stv-detail-item"><dt className="stv-detail-label">{currentSettingView === 'status' ? 'Job Types' : 'Business'}</dt><dd className="stv-detail-value">{currentSettingView === 'status' ? statusJobTypeNames(selectedItem.business) : (selectedItem.business || 'N/A')}</dd></div>
                   )}
 
                   {currentSettingView === 'status' && (

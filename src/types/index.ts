@@ -74,6 +74,14 @@ export interface NoteHistoryEntry {
  *  Los de sistema son 'Carpet', 'Normal' y 'Cavalry' (shared/utils/jobTypes.ts). */
 export type HouseServiceType = string;
 
+/** Vistas del Pipeline: tabla, columnas por status (la de siempre) y una sección por Job Type. */
+export type PipelineLayout = 'table' | 'pipeline' | 'board';
+
+/** Columnas que puede mostrar la vista Table del Pipeline. */
+export type PipelineTableColumnId =
+  | 'jobType' | 'client' | 'address' | 'status' | 'scheduleDate' | 'receiveDate' | 'team' | 'priority'
+  | 'service' | 'rooms' | 'bathrooms' | 'invoiceStatus' | 'note' | 'officeNote';
+
 /** Cómo se repite una casa recurrente: todos los días, ciertos días de la semana o un día del mes. */
 export type HouseRecurrencePattern = 'daily' | 'weekly' | 'monthly';
 
@@ -662,6 +670,14 @@ export interface UserPriorities {
   id: string; //                        PK · FK = id del gerente en system_users
   projectIds: string[]; //              FK → task_projects (máximo 3, en orden)
   updatedAt: IsoDateTime; //            última vez que cambió el top 3
+}
+
+/** user_view_settings/{userId} — cómo ve cada usuario sus pantallas (hoy: las
+ *  columnas de la vista Table del Pipeline). Solo lo lee y lo escribe su dueño. */
+export interface UserViewSettings {
+  id: string; //                        PK · FK = id del usuario en system_users
+  pipelineTableColumnIds?: PipelineTableColumnId[]; // columnas visibles, en su orden
+  updatedAt: IsoDateTime; //            última vez que cambió
 }
 
 export * from './userTasks';

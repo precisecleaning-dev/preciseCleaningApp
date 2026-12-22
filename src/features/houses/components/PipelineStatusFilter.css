@@ -1,0 +1,35 @@
+/* Filtro de status del Pipeline (PipelineStatusFilter.tsx).
+   --psf-color = color del status (lo pone el componente). */
+.psf-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.psf-chip {
+  align-items: center;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  color: #334155;
+  cursor: pointer;
+  display: inline-flex;
+  font-size: 0.78rem;
+  font-weight: 700;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  text-transform: uppercase;
+}
+.psf-chip:hover { background: #f8fafc; }
+.psf-chip.active {
+  background: color-mix(in srgb, var(--psf-color, #0f172a) 12%, #ffffff);
+  border-color: var(--psf-color, #0f172a);
+  color: #0f172a;
+}
+.psf-chip-count {
+  background: #f1f5f9;
+  border-radius: 999px;
+  color: #475569;
+  font-size: 0.72rem;
+  font-weight: 800;
+  min-width: 20px;
+  padding: 1px 6px;
+  text-align: center;
+}
+.psf-chip-dot { background: var(--psf-color); border-radius: 50%; flex-shrink: 0; height: 8px; width: 8px; }

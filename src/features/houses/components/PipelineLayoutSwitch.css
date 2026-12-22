@@ -1,0 +1,43 @@
+/* Selector de vista del Pipeline (PipelineLayoutSwitch.tsx), la fila que
+   comparte con las pestañas de Job Type y el botón "Columns" de la vista Table. */
+.pls-actions { align-items: flex-start; display: flex; flex-wrap: wrap; gap: 8px; }
+.pls-columns-btn {
+  align-items: center;
+  background: #fff;
+  border: 1px solid #d5dbe6;
+  border-radius: 12px;
+  color: #334155;
+  cursor: pointer;
+  display: inline-flex;
+  font-size: 0.85rem;
+  font-weight: 700;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+}
+.pls-columns-btn:hover { background: #f1f5f9; }
+.pls-row { align-items: flex-start; display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; }
+.pls-switch {
+  background: #f1f5f9;
+  border-radius: 12px;
+  display: inline-flex;
+  gap: 2px;
+  margin-bottom: 16px;
+  padding: 4px;
+}
+.pls-option {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 9px;
+  color: #475569;
+  cursor: pointer;
+  display: inline-flex;
+  font-size: 0.85rem;
+  font-weight: 700;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+}
+.pls-option:hover { color: #0f172a; }
+.pls-option.active { background: #fff; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12); color: #1d4ed8; }

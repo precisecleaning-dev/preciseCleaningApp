@@ -10,9 +10,10 @@
 // Firestore, porque hay reglas que dependen de ellos (QC de Carpet, tablero y
 // clientes de Cavalry, y "Normal" como tipo de toda casa vieja sin tipo). Su id
 // es su nombre de siempre: es el valor que ya guardan las casas en
-// `serviceTypes`, así que no hay nada que migrar. Se les puede cambiar el color
-// y la descripción (eso crea su documento con ese id), pero no el nombre ni
-// borrarlos.
+// `serviceTypes`, así que no hay nada que migrar. Se les puede cambiar el
+// nombre, el color y la descripción (eso crea su documento con ese id), pero no
+// borrarlos. El nombre es solo la etiqueta que se muestra: las reglas van
+// siempre por el id, así que renombrar "Carpet" no rompe su QC.
 //
 // Un tipo nuevo tiene id automático de Firestore, y las casas guardan ese id:
 // renombrarlo no rompe nada.
@@ -39,8 +40,8 @@ export const isSystemJobType = (jobTypeId: string): boolean =>
   SYSTEM_JOB_TYPES.some((systemType) => systemType.id === jobTypeId);
 
 /**
- * Lista completa de tipos de trabajo: los de sistema (con el color y la
- * descripción guardados, si los cambiaron) y después los creados en Settings,
+ * Lista completa de tipos de trabajo: los de sistema (con el nombre, el color y
+ * la descripción guardados, si los cambiaron) y después los creados en Settings,
  * por nombre. `catalog` = documentos de settings_job_types.
  */
 export const resolveJobTypes = (catalog: readonly JobType[]): JobType[] => {
@@ -49,6 +50,7 @@ export const resolveJobTypes = (catalog: readonly JobType[]): JobType[] => {
     const saved = savedById.get(systemType.id);
     return {
       ...systemType,
+      name: String(saved?.name ?? '').trim() || systemType.name,
       color: saved?.color || systemType.color,
       description: saved?.description ?? systemType.description,
     };
