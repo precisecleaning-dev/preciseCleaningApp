@@ -683,6 +683,7 @@ export interface UserViewSettings {
 export * from './userTasks';
 export * from './taskProjects';
 export * from './demoData';
+export * from './clientPortal';
 export * from './billingServices';
 export * from './payroll';
 export * from './invoices';

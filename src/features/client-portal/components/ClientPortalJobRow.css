@@ -1,0 +1,59 @@
+/* Fila de una propiedad en el Client Portal (ClientPortalJobRow.tsx). */
+.cpr-address { color: #0f172a; font-size: 0.98rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cpr-badge {
+  align-items: center;
+  background: #eff6ff;
+  border-radius: 999px;
+  color: #1d4ed8;
+  display: inline-flex;
+  flex-shrink: 0;
+  font-size: 0.68rem;
+  font-weight: 800;
+  gap: 6px;
+  letter-spacing: 0.05em;
+  padding: 5px 10px;
+  text-transform: uppercase;
+}
+.cpr-badge.stage-carpet { background: #ccfbf1; color: #0f766e; }
+.cpr-badge.stage-cleaning { background: #f3e8ff; color: #7e22ce; }
+.cpr-badge.stage-done { background: #f1f5f9; color: #475569; }
+.cpr-badge.stage-requested { background: #f1f5f9; color: #475569; }
+.cpr-badge.invoice { background: #ffedd5; color: #c2410c; }
+.cpr-badge.paid { background: #dcfce7; color: #15803d; }
+.cpr-badge-dot { background: currentColor; border-radius: 50%; height: 7px; width: 7px; }
+.cpr-icon {
+  align-items: center;
+  background: #f1f5f9;
+  border-radius: 10px;
+  color: #475569;
+  display: inline-flex;
+  flex-shrink: 0;
+  height: 40px;
+  justify-content: center;
+  width: 40px;
+}
+.cpr-main { display: flex; flex: 1 1 auto; flex-direction: column; gap: 4px; min-width: 0; }
+.cpr-meta { color: #64748b; font-size: 0.82rem; }
+.cpr-progress { display: flex; gap: 4px; margin-top: 4px; max-width: 220px; }
+.cpr-row {
+  align-items: center;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  cursor: pointer;
+  display: flex;
+  gap: 14px;
+  padding: 14px 16px;
+  text-align: left;
+  width: 100%;
+}
+.cpr-row:hover { border-color: #cbd5e1; }
+.cpr-row.selected { border-color: #2563eb; box-shadow: 0 0 0 1px #2563eb; }
+.cpr-segment { background: #e2e8f0; border-radius: 999px; flex: 1 1 0; height: 5px; }
+.cpr-segment.current { background: #3b82f6; }
+.cpr-segment.done { background: #22c55e; }
+
+@media (max-width: 640px) {
+  .cpr-row { align-items: flex-start; flex-wrap: wrap; }
+  .cpr-address { white-space: normal; }
+}

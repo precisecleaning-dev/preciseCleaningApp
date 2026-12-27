@@ -1,6 +1,6 @@
 import {
   Building2, Home, Settings as SettingsIcon, Users, CalendarDays,
-  ShieldCheck, UserPlus, DollarSign, ClipboardCheck, X, FileText, Database, LayoutGrid, Camera, ScrollText, Trash2, Gauge, Briefcase, UserCog, ListChecks, BarChart3,
+  ShieldCheck, UserPlus, DollarSign, ClipboardCheck, X, FileText, Database, LayoutGrid, Camera, ScrollText, Trash2, Gauge, Briefcase, UserCog, ListChecks, BarChart3, MonitorSmartphone,
   Receipt
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -153,6 +153,9 @@ const Sidebar = ({
     // ⭐ INVOICE NEW — módulo nuevo de invoices. Permiso propio "Invoices New",
     //    sin herencia: nadie lo ve hasta activarlo en Roles.
     { tab: 'invoices_new', label: 'Invoice New', icon: Receipt, visible: canView(INVOICES_NEW_MODULE) },
+    // ⭐ CLIENT PORTAL — vista previa de lo que verá cada cliente. Permiso propio
+    //    "Client Portal": nadie lo ve hasta activarlo en Roles (salvo SuperAdmin).
+    { tab: 'client_portal', label: 'Client Portal', icon: MonitorSmartphone, visible: canView('Client Portal') },
   ];
 
   const adminNavItems: NavItemConfig[] = [

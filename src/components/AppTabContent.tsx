@@ -26,6 +26,8 @@ const TrashView = lazy(() => import('../views/TrashView'));
 const RolesView = lazy(() => import('../views/admin/RolesView'));
 const UsersView = lazy(() => import('../views/admin/UsersView'));
 const DataImportView = lazy(() => import('../views/DataImportView'));
+// CLIENT PORTAL — vista previa del portal de clientes (features/client-portal).
+const ClientPortalView = lazy(() => import('../features/client-portal/ClientPortalView'));
 const QualityDashboardView = lazy(() => import('../views/QualityDashboardView'));
 const OwnerView = lazy(() => import('../views/OwnerView'));
 const ManagerView = lazy(() => import('../views/ManagerView'));
@@ -204,6 +206,8 @@ const AppTabContent = ({
       case 'data_import':
         // SuperAdmin o rol con permiso "Data Import" (el Sidebar usa la misma regla).
         return canViewDataImport && <DataImportView currentUser={currentUser} onOpenMenu={onOpenMenu} />;
+      case 'client_portal':
+        return <ClientPortalView properties={properties} onOpenMenu={onOpenMenu} />;
       default: {
         // Una pestaña nueva sin su case no compila (en vez de salir en blanco).
         const unhandledTab: never = activeTab;

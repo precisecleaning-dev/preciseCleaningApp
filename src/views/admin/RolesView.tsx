@@ -80,6 +80,8 @@ const DEFAULT_MODULES = [
   'Roles & Permissions',
   'System Users',
   'Data Import',
+  // ⭐ Vista previa del portal de clientes (pestaña "Client Portal" del menú).
+  'Client Portal',
   'Company Settings',
   'Photo Settings',
   'Settings',

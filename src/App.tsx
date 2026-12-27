@@ -34,7 +34,7 @@ import './App.css';
 const VALID_TABS = [
   'houses', 'pipeline', 'activity_log', 'trash', 'calendar', 'invoices', 'clients_report', 'qc_report', 'qc_dashboard',
   'owner', 'manager', 'task_list', 'payroll', 'customers', 'invoices_new', 'settings', 'company', 'photo_settings',
-  'roles', 'users', 'data_import',
+  'roles', 'users', 'data_import', 'client_portal',
 ] as const;
 export type TabOptions = (typeof VALID_TABS)[number];
 
@@ -44,7 +44,7 @@ const ACTIVE_TAB_KEY = 'pc_active_tab';
 /** Pestañas que reciben la lista de casas: esperan su primer snapshot. */
 const TABS_WITH_PROPERTIES: ReadonlySet<TabOptions> = new Set<TabOptions>([
   'houses', 'pipeline', 'invoices', 'calendar', 'payroll', 'qc_report',
-  'qc_dashboard', 'owner', 'manager', 'clients_report', 'invoices_new',
+  'qc_dashboard', 'owner', 'manager', 'clients_report', 'invoices_new', 'client_portal',
 ]);
 /** Pestañas que abren el detalle o el formulario de una casa encima (HousesView modals-only). */
 const TABS_WITH_HOUSE_MODALS: ReadonlySet<TabOptions> = new Set<TabOptions>([
@@ -58,7 +58,7 @@ const TAB_MODULE: Partial<Record<TabOptions, string[]>> = {
   houses: ['Houses'], pipeline: ['Houses'], invoices: ['Invoices'], calendar: ['Calendar'],
   qc_report: ['Quality Check'], qc_dashboard: ['QC Dashboard', 'Quality Check'],
   owner: ['Owner'], manager: ['Manager'], task_list: ['Task List'], payroll: ['Payroll'],
-  customers: ['Customers'], invoices_new: [INVOICES_NEW_MODULE],
+  customers: ['Customers'], invoices_new: [INVOICES_NEW_MODULE], client_portal: ['Client Portal'],
   roles: ['Roles & Permissions'], users: ['System Users'],
   data_import: ['Data Import'], company: ['Settings'], photo_settings: ['Settings'], settings: ['Settings'],
 };

@@ -3835,3 +3835,12 @@ top 3 y la fila para agregar tareas: en su lugar un botón "Add Task" que abre e
   status viven en una sola tarjeta (`.pls-toolbar`, PipelineLayoutSwitch.css), debajo del aviso de historial. La
   tabla y las secciones de Board usan el alto de la pantalla. `PipelineKpiCard.tsx` y la opción "card_kpis" de
   Configure Fields ya no se usan en el Pipeline (card_kpis sigue valiendo para el Overview).
+- Client Portal · vista de prueba (12/2026, pedido de Jesús, diseño "Client Portal — property manager view"):
+  features/client-portal. Por ahora es una vista previa para el equipo: se elige un cliente y se ve su portal
+  (resumen, lista de propiedades con etapas y panel con avance, historial y fotos antes/después). Solo lectura. Los
+  clientes aún NO tienen login. La etapa del cliente sale del nombre del status interno (clientPortalModel.ts ·
+  stageOfHouse) y no se muestran notas internas (llevan payroll y lockbox). Schedule, Messages, Requests, Invoices
+  y "Request a service" están deshabilitados ("coming soon").
+- Client Portal · menú y permiso (12/2026): pestaña `client_portal` ("Client Portal" en el menú, después de Invoice
+  New) con permiso propio "Client Portal" en Roles & Permissions; SuperAdmin la ve siempre. Recibe todas las casas
+  (no aplica Scope): es una herramienta del equipo para ver el portal de cualquier cliente.

@@ -1,0 +1,80 @@
+/* Panel de detalle de una propiedad en el Client Portal (ClientPortalJobDetail.tsx). */
+.cpd-empty { color: #94a3b8; font-size: 0.85rem; margin: 0 0 16px; }
+.cpd-heading { color: #0f172a; font-size: 0.9rem; font-weight: 800; margin: 0 0 8px; }
+.cpd-hero {
+  background: #0f172a;
+  border-radius: 14px;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 14px 0 18px;
+  padding: 16px;
+}
+.cpd-hero-kicker { color: #7dd3fc; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
+.cpd-hero-sub { color: #cbd5e1; font-size: 0.8rem; }
+.cpd-hero-title { font-size: 1.2rem; font-weight: 800; }
+.cpd-history { display: flex; flex-direction: column; gap: 6px; list-style: none; margin: 0 0 18px; padding: 0; }
+.cpd-history-date { color: #64748b; font-size: 0.82rem; margin-left: auto; }
+.cpd-history-item { align-items: center; display: flex; gap: 10px; }
+.cpd-history-name { color: #334155; font-size: 0.86rem; }
+.cpd-history-tag {
+  background: #dbeafe;
+  border-radius: 999px;
+  color: #1d4ed8;
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 3px 8px;
+  text-transform: uppercase;
+}
+.cpd-panel { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 18px; }
+.cpd-photo { aspect-ratio: 1 / 1; background: #dbeafe; border-radius: 10px; display: block; overflow: hidden; }
+.cpd-photo-img { display: block; height: 100%; object-fit: cover; width: 100%; }
+.cpd-photos { display: grid; gap: 8px; grid-template-columns: repeat(3, 1fr); margin-bottom: 16px; }
+.cpd-photos-header { align-items: center; display: flex; justify-content: space-between; margin-bottom: 8px; }
+.cpd-photos-header .cpd-heading { margin: 0; }
+.cpd-request {
+  background: #eff6ff;
+  border: 0;
+  border-radius: 12px;
+  color: #1d4ed8;
+  font-size: 0.86rem;
+  font-weight: 700;
+  padding: 12px;
+  width: 100%;
+}
+.cpd-request:disabled { cursor: default; opacity: 0.7; }
+.cpd-step { align-items: center; display: flex; flex: 1 1 0; flex-direction: column; gap: 6px; min-width: 0; text-align: center; }
+.cpd-step-label { color: #94a3b8; font-size: 0.68rem; font-weight: 700; }
+.cpd-step-mark {
+  align-items: center;
+  background: #1e293b;
+  border: 2px solid #334155;
+  border-radius: 50%;
+  color: #fff;
+  display: inline-flex;
+  height: 28px;
+  justify-content: center;
+  width: 28px;
+}
+.cpd-step.current .cpd-step-label,
+.cpd-step.done .cpd-step-label { color: #fff; }
+.cpd-step.current .cpd-step-mark { background: #2563eb; border-color: #93c5fd; }
+.cpd-step.done .cpd-step-mark { background: #22c55e; border-color: #22c55e; }
+.cpd-steps { display: flex; gap: 6px; list-style: none; margin: 14px 0 0; padding: 0; }
+.cpd-sub { color: #64748b; font-size: 0.85rem; margin: 2px 0 0; }
+.cpd-title { color: #0f172a; font-size: 1.15rem; font-weight: 800; margin: 0; }
+.cpd-toggle { background: #f1f5f9; border-radius: 10px; display: inline-flex; gap: 2px; padding: 3px; }
+.cpd-toggle-option {
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  color: #475569;
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: 700;
+  min-height: 0;
+  padding: 5px 12px;
+}
+.cpd-toggle-option.active { background: #fff; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12); color: #0f172a; }
