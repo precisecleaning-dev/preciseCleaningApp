@@ -65,23 +65,21 @@ export interface QcSection {
 export type QcAnswer = 'Yes' | 'No' | 'N/A';
 export const NOT_APPLICABLE_ANSWER: QcAnswer = 'N/A';
 
-/** Checklists que se ofrecen en una casa según su Service Type. El normal (de
- *  limpieza) se ofrece SIEMPRE; el de Carpet, además, si la casa tiene "Carpet".
- *  Con los dos, el inspector elige: una casa marcada solo como Carpet también
- *  puede necesitar el QC de limpieza. El primero de la lista es el que sale
- *  elegido: Carpet si es el único tipo de la casa, el normal en los demás casos.
+/** Checklists que se ofrecen al inspeccionar una casa: TODOS los que están
+ *  cargados, sin importar el Job Type de la casa (el inspector elige cuál hace).
+ *  El Service Type solo decide cuál sale elegido, que es el primero de la lista:
+ *  Carpet si es el único tipo de la casa, el normal en los demás casos.
  *  `availableTypes` = los que tienen áreas con tareas: un checklist sin cargar
- *  no se ofrece (queda el normal). */
+ *  no se ofrece. */
 export function checklistTypesForHouse(
   serviceTypes: readonly HouseServiceType[] | undefined,
   availableTypes: ReadonlySet<QcChecklistType>,
 ): QcChecklistType[] {
   const houseTypes = serviceTypes ?? [];
-  const wantsCarpet = houseTypes.includes('Carpet') && availableTypes.has('carpet');
-  if (!wantsCarpet) return ['normal'];
-  if (!availableTypes.has('normal')) return ['carpet'];
-  const isCarpetOnly = houseTypes.every((serviceType) => serviceType === 'Carpet');
-  return isCarpetOnly ? ['carpet', 'normal'] : ['normal', 'carpet'];
+  const isCarpetOnly = houseTypes.length > 0 && houseTypes.every((serviceType) => serviceType === 'Carpet');
+  const preferredOrder: QcChecklistType[] = isCarpetOnly ? ['carpet', 'normal'] : ['normal', 'carpet'];
+  const offeredTypes = preferredOrder.filter((checklistType) => availableTypes.has(checklistType));
+  return offeredTypes.length > 0 ? offeredTypes : ['normal'];
 }
 
 /** Checklist de un QC que se reabre: el guardado; si es de antes de que se

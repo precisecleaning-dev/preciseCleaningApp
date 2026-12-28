@@ -151,7 +151,7 @@ const QcCheckDrawer = (props: QcCheckDrawerProps) => {
 
         {canChooseChecklist && (
           <section className="qcd-block small" aria-label="Checklist type">
-            <p className="qcd-lbl">This house is Carpet and Normal: which checklist?</p>
+            <p className="qcd-lbl">Which Quality Check are you doing?</p>
             <div className="qcd-two tight">
               {checklistChoiceOptions.map((option) => (
                 <button

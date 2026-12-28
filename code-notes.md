@@ -3844,3 +3844,7 @@ top 3 y la fila para agregar tareas: en su lugar un botón "Add Task" que abre e
 - Client Portal · menú y permiso (12/2026): pestaña `client_portal` ("Client Portal" en el menú, después de Invoice
   New) con permiso propio "Client Portal" en Roles & Permissions; SuperAdmin la ve siempre. Recibe todas las casas
   (no aplica Scope): es una herramienta del equipo para ver el portal de cualquier cliente.
+- Quality Check · elegir checklist en cualquier casa (12/2026, pedido de Jesús tras reporte de Isleny): el panel de
+  inspección ofrece SIEMPRE todos los checklists cargados (Normal y Carpet), sin importar el Job Type de la casa
+  (`checklistTypesForHouse`). El Service Type solo decide cuál sale elegido: Carpet si es el único tipo de la casa,
+  Normal en los demás. Con respuestas marcadas el selector sigue bloqueado (hay que desmarcarlas para cambiar).

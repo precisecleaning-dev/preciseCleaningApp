@@ -911,7 +911,8 @@ const QualityCheckView = ({ onOpenMenu, properties, houseToInspect, clearHouseTo
       .filter((place) => tasks.some((task) => task.placeId === place.id && isActiveTask(task)))
       .map(placeChecklistType),
   );
-  // ⭐ Checklists que le tocan a una casa por su Service Type (Carpet y/o normal).
+  // ⭐ Checklists que se ofrecen en una casa: todos los cargados; su Service Type
+  //    solo decide cuál sale elegido.
   const checklistChoicesFor = (house: Property | null): QcChecklistType[] =>
     checklistTypesForHouse(house?.serviceTypes, availableChecklistTypes);
 
@@ -1682,7 +1683,7 @@ const QualityCheckView = ({ onOpenMenu, properties, houseToInspect, clearHouseTo
     }))
     .filter((section) => section.tasks.length > 0);
 
-  // ⭐ Casa con Carpet y Normal: el inspector elige el checklist. Con respuestas
+  // ⭐ El inspector elige el checklist (Normal o Carpet) en cualquier casa. Con respuestas
   //    ya marcadas no se cambia: las del otro checklist se mezclarían en el reporte.
   const checklistChoices = checklistChoicesFor(selectedHouse);
   const hasChecklistAnswers = qcSections.some((section) => Object.keys(qcData[section.id]?.tasks ?? {}).length > 0);
