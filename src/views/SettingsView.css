@@ -112,6 +112,13 @@
 .stv-fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .stv-fieldset legend { padding: 0; margin-bottom: 2px; }
 .stv-business-options { display: flex; flex-wrap: wrap; gap: 20px; }
+/* Task: áreas donde va la tarea (se marcan y desmarcan). */
+.stv-place-action { background: #fff; border: 1px solid #d1d5db; border-radius: 8px; color: #374151; cursor: pointer; font-size: 0.78rem; font-weight: 600; min-height: 0; padding: 5px 10px; }
+.stv-place-action:hover { background: #f9fafb; }
+.stv-place-actions { align-items: center; display: flex; gap: 8px; margin-bottom: 8px; }
+.stv-place-check { align-items: center; color: #111827; cursor: pointer; display: flex; font-size: 0.9rem; gap: 8px; padding: 4px 0; }
+.stv-place-checks { border: 1px solid #e5e7eb; border-radius: 10px; display: grid; gap: 2px 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: 260px; overflow-y: auto; padding: 10px 12px; }
+.stv-place-count { color: #6b7280; font-size: 0.78rem; margin-left: auto; }
 .stv-business-options .stv-form-group.checkbox-row { margin: 0; gap: 8px; }
 .stv-required-mark { color: #3b82f6; }
 .stv-input { background-color: #ffffff; padding: 10px 14px; border: 1px solid #e5e7eb; border-radius: 6px; font-size: 0.95rem; color: #111827; width: 100%; box-sizing: border-box; outline: none; transition: all 0.2s; }

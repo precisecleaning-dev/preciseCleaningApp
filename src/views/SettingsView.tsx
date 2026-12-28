@@ -16,7 +16,7 @@ import './SettingsView.css';
 import MenuButton from '../shared/components/MenuButton';
 import { statusJobTypeIds } from '../shared/utils/businesses';
 import { loadCarpetChecklist } from '../features/quality-check/services/carpetChecklist';
-import { QC_CHECKLIST_OPTIONS, placeChecklistType } from '../utils/qcCatalog';
+import { QC_CHECKLIST_OPTIONS, placeChecklistType, placeIdsOfTaskName, planTaskPlaces } from '../utils/qcCatalog';
 import type { QcChecklistType } from '../types/index';
 import { CAVALRY_JOB_TYPE_ID, isSystemJobType, jobTypeColor, jobTypeName, resolveJobTypes } from '../shared/utils/jobTypes';
 
@@ -145,6 +145,8 @@ export default function SettingsView({ currentSettingView, setCurrentSettingView
   const [formData, setFormData] = useState({ 
     order: '' as number | string, cavalryOrder: '' as number | string, name: '', business: '', color: '#3b82f6', percentage: '' as string,
     estimatedTime: '' as number | string, placeId: '', price: '' as number | string,
+    // Task: áreas marcadas (una tarea puede estar en varias).
+    placeIds: [] as string[],
     placeTasks: [] as {id: string, name: string}[],
     checklist: 'normal' as QcChecklistType,
     description: '',
@@ -165,6 +167,8 @@ export default function SettingsView({ currentSettingView, setCurrentSettingView
         order: item.order || '', cavalryOrder: item.cavalryOrder || '', name: item.name || '', business: item.business || '', 
         color: item.color || '#3b82f6', percentage: (item.percentage !== undefined && item.percentage !== null && item.percentage !== 0) ? String(item.percentage) : '', estimatedTime: item.estimatedTime || '',
         placeId: item.placeId || '', price: item.price || '',
+        // Task: llegan marcadas todas las áreas que ya tienen una tarea con este nombre.
+        placeIds: currentSettingView === 'task' ? [...new Set([item.placeId || '', ...placeIdsOfTaskName(item.name || '', tasks)])].filter(Boolean) : [],
         placeTasks: currentSettingView === 'place' ? tasks.filter(t => t.placeId === item.id).map(t => ({id: t.id, name: t.name})) : [],
         checklist: placeChecklistType(item),
         description: item.description || '',
@@ -174,7 +178,7 @@ export default function SettingsView({ currentSettingView, setCurrentSettingView
       });
     } else {
       setSelectedItem(null);
-      setFormData({ order: '', cavalryOrder: '', name: '', business: '', color: '#3b82f6', percentage: '', estimatedTime: '', placeId: '', price: '', placeTasks: [], checklist: 'normal', description: '', teamId: '', showInDashboard: false, dashboardOrder: '' });
+      setFormData({ order: '', cavalryOrder: '', name: '', business: '', color: '#3b82f6', percentage: '', estimatedTime: '', placeId: '', placeIds: [], price: '', placeTasks: [], checklist: 'normal', description: '', teamId: '', showInDashboard: false, dashboardOrder: '' });
     }
     setNewTaskInput('');
     setIsDetailModalOpen(false); 
@@ -260,12 +264,37 @@ export default function SettingsView({ currentSettingView, setCurrentSettingView
       return;
     }
 
-    if (currentSettingView === 'task' && !formData.placeId) return alert("Please select a Place.");
+    if (currentSettingView === 'task' && formData.placeIds.length === 0) return alert("Please check at least one Place.");
     if (formData.name.trim() === '') return alert("Name is required.");
 
     setIsSaving(true);
     const colName = collectionMap[currentSettingView];
-    
+
+    // ⭐ TASK EN VARIAS ÁREAS: en la base sigue siendo una tarea por área. Se
+    //    crea en las áreas recién marcadas, se actualiza (nombre y descripción)
+    //    en las que ya la tenían y se archiva en las desmarcadas.
+    if (currentSettingView === 'task') {
+      const taskName = formData.name.trim();
+      const taskDescription = formData.description.trim();
+      const taskPlan = planTaskPlaces(selectedItem?.name || taskName, selectedItem?.id ?? null, formData.placeIds, tasks);
+      try {
+        await settingsService.createMany(colName, taskPlan.placeIdsToCreate.map((placeId) => ({
+          placeId, name: taskName, description: taskDescription, archived: false,
+        })));
+        await settingsService.updateMany(colName, [
+          ...taskPlan.tasksToUpdate.map((task) => ({ id: task.id, data: { name: taskName, description: taskDescription, archived: false } })),
+          ...taskPlan.tasksToArchive.map((task) => ({ id: task.id, data: { archived: true } })),
+        ]);
+        handleCloseForm();
+      } catch (error) {
+        console.error("Error saving task:", error);
+        alert("Failed to save the task.");
+      } finally {
+        setIsSaving(false);
+      }
+      return;
+    }
+
     try {
       // Campos según el catálogo que se edita (estructura dinámica a propósito).
       const dataToSave: Record<string, unknown> = { name: formData.name };
@@ -279,10 +308,6 @@ export default function SettingsView({ currentSettingView, setCurrentSettingView
         dataToSave.cavalryOrder = formStatusJobTypeIds.includes(CAVALRY_JOB_TYPE_ID) ? formData.cavalryOrder : '';
         dataToSave.showInDashboard = formData.showInDashboard;
         dataToSave.dashboardOrder = formData.dashboardOrder;
-      }
-      if (currentSettingView === 'task') {
-        dataToSave.placeId = formData.placeId;
-        dataToSave.description = formData.description.trim();
       }
       if (currentSettingView === 'place') dataToSave.checklist = formData.checklist;
       if (currentSettingView === 'product') dataToSave.price = formData.price;
@@ -326,6 +351,15 @@ export default function SettingsView({ currentSettingView, setCurrentSettingView
     id: place.id,
     name: placeChecklistType(place) === 'carpet' ? `${place.name} · Carpet` : place.name,
   }));
+  // Task: marcar / desmarcar las áreas donde va la tarea.
+  const handleToggleTaskPlace = (placeId: string) => {
+    const nextPlaceIds = formData.placeIds.includes(placeId)
+      ? formData.placeIds.filter((checkedPlaceId) => checkedPlaceId !== placeId)
+      : [...formData.placeIds, placeId];
+    setFormData({ ...formData, placeIds: nextPlaceIds });
+  };
+  const handleCheckAllTaskPlaces = () => setFormData({ ...formData, placeIds: placeOptions.map((placeOption) => placeOption.id) });
+  const handleClearTaskPlaces = () => setFormData({ ...formData, placeIds: [] });
   const placeLabel = (placeId?: string): string =>
     placeOptions.find((option) => option.id === placeId)?.name ?? 'Unknown Place';
 
@@ -409,7 +443,8 @@ export default function SettingsView({ currentSettingView, setCurrentSettingView
     }
   };
 
-  const sortedTasks = [...tasks].sort((a, b) => {
+  // Las archivadas (quitadas de un área) no se listan: solo sirven para leer reportes viejos.
+  const sortedTasks = tasks.filter((task) => !task.archived).sort((a, b) => {
     const placeA = places.find(p => p.id === a.placeId)?.name || '';
     const placeB = places.find(p => p.id === b.placeId)?.name || '';
     return placeA.localeCompare(placeB);
@@ -723,16 +758,28 @@ export default function SettingsView({ currentSettingView, setCurrentSettingView
               )}
 
               {currentSettingView === 'task' && (
-                 <div className="stv-form-group">
-                  <label className="stv-label">Place <span className="stv-required-mark">*</span></label>
-                  <CustomSelect
-                    options={placeOptions}
-                    value={formData.placeId}
-                    onChange={(val: string) => setFormData({ ...formData, placeId: val })}
-                    placeholder="Select a Place..."
-                    icon={MapPin}
-                  />
-                </div>
+                <fieldset className="stv-form-group stv-fieldset">
+                  <legend className="stv-label">Places <span className="stv-required-mark">*</span></legend>
+                  <div className="stv-place-actions">
+                    <button type="button" className="stv-place-action" onClick={handleCheckAllTaskPlaces}>Check all</button>
+                    <button type="button" className="stv-place-action" onClick={handleClearTaskPlaces}>Clear</button>
+                    <span className="stv-place-count">{formData.placeIds.length} checked</span>
+                  </div>
+                  <div className="stv-place-checks">
+                    {placeOptions.map((placeOption) => (
+                      <label key={placeOption.id} className="stv-place-check">
+                        <input
+                          type="checkbox"
+                          className="stv-checkbox"
+                          checked={formData.placeIds.includes(placeOption.id)}
+                          onChange={() => handleToggleTaskPlace(placeOption.id)}
+                        />
+                        <span>{placeOption.name}</span>
+                      </label>
+                    ))}
+                  </div>
+                  <p className="stv-field-note">The task shows in every checked place. Unchecking a place removes it from new inspections there; old reports keep it.</p>
+                </fieldset>
               )}
 
               {currentSettingView === 'tax' ? (

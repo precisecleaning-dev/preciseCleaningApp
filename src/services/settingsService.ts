@@ -24,6 +24,11 @@ export const settingsService = {
     await updateDoc(docRef, data);
   },
 
+  // Actualizar varios documentos en un solo batch (todos o ninguno).
+  async updateMany(collectionName: string, items: { id: string; data: Record<string, unknown> }[]): Promise<void> {
+    await commitOps(items.map((item) => (b) => b.update(doc(db, collectionName, item.id), item.data)));
+  },
+
   // Guardar un documento con un id FIJO: lo crea si no existe y, si existe,
   // cambia solo los campos enviados (catálogos con registros de sistema, como
   // los Job Types Carpet / Normal / Cavalry).

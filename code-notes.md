@@ -3859,3 +3859,9 @@ top 3 y la fila para agregar tareas: en su lugar un botón "Add Task" que abre e
   aprobadas → Recall. Cuando no quede ninguna el aviso desaparece solo.
 - Quality Check · aviso de casas ya inspeccionadas (12/2026): ya no es solo para SuperAdmin (rol "Administrator").
   Lo ve todo el que entra a Quality Check: con otro rol el aviso no salía y el Pipeline seguía contando esas casas.
+- Settings → Task · varias áreas (12/2026, pedido de Jesús): el formulario de Task cambió el select de Place por una
+  lista de áreas que se marcan y desmarcan. En la base NO cambió nada: sigue habiendo un documento por área
+  (`placeId`), así Quality Check, los reportes y la app móvil quedan igual. Al abrir una tarea llegan marcadas las
+  áreas que ya tienen una tarea con el mismo nombre; al guardar (`planTaskPlaces`, utils/qcCatalog.ts) se crea en
+  las recién marcadas, se actualiza nombre/descripción en las que ya la tenían y se ARCHIVA en las desmarcadas
+  (volver a marcarla la reactiva). La lista de Task ya no muestra las archivadas.
