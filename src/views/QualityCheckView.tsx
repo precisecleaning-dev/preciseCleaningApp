@@ -893,11 +893,12 @@ const QualityCheckView = ({ onOpenMenu, properties, houseToInspect, clearHouseTo
 
   // ⭐ ¿Mostrar cada bloque según la pestaña activa?
   // ⭐ Casas ya inspeccionadas que siguen en "Quality Check" (de antes de que
-  //    aprobar el QC moviera la casa a Invoice). Solo el SuperAdmin ve el aviso
-  //    para moverlas: aprobadas → Invoice, no aprobadas → Recall.
+  //    aprobar el QC moviera la casa a Invoice). El aviso para moverlas lo ve
+  //    todo el que entra a Quality Check (ya puede cambiar el status de una casa
+  //    desde aquí): aprobadas → Invoice, no aprobadas → Recall.
   const invoiceStatusForInspected = statuses.find((status) => isInvoiceStatus(statuses, status.id)) ?? null;
   const recallStatusForInspected = statuses.find((status) => isRecallText(status.name)) ?? null;
-  const inspectedHouseMoves = !isSuperAdmin || isLoadingCatalogs ? [] : properties
+  const inspectedHouseMoves = isLoadingCatalogs ? [] : properties
     .filter((house) => isQualityCheckStatus(house.statusId, statuses))
     .map((house) => {
       const hasPassed = housePassedQC(house.id, qcList);

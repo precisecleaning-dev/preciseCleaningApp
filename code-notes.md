@@ -3857,3 +3857,5 @@ top 3 y la fila para agregar tareas: en su lugar un botón "Add Task" que abre e
   casas en status "Quality Check" cuyo último QC ya está terminado (quedaron así con la regla vieja). Lista cliente,
   dirección y destino, y "Move them" las pasa una por una con `changeHouseStatus`: aprobadas → Invoice, no
   aprobadas → Recall. Cuando no quede ninguna el aviso desaparece solo.
+- Quality Check · aviso de casas ya inspeccionadas (12/2026): ya no es solo para SuperAdmin (rol "Administrator").
+  Lo ve todo el que entra a Quality Check: con otro rol el aviso no salía y el Pipeline seguía contando esas casas.
