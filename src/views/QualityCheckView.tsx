@@ -13,6 +13,7 @@ import { getRelationName } from '../utils/relations';
 // ⭐ Mapeo correcto de clientes (el id legacy NO pisa al id real)
 import { useLiveCollection } from '../shared/data/liveCollections';
 import BusinessTabs from '../shared/components/BusinessTabs';
+import QcInspectedHousesNotice, { type QcInspectedHouse } from '../features/quality-check/components/QcInspectedHousesNotice';
 import { useJobTypeTabs } from '../shared/hooks/useJobTypeTabs';
 import { cavalryClientKeys, houseJobTypeIds } from '../shared/utils/businesses';
 import { useQcForHouses } from '../features/quality-check/useQcForHouses';
@@ -55,7 +56,7 @@ import QcSectionNotes from '../features/quality-check/components/QcSectionNotes'
 import QcPhotoGrid, { type QcPhotoItem } from '../features/quality-check/components/QcPhotoGrid';
 import type { QcNoteItem } from '../features/quality-check/components/QcIncomingNotes';
 import {
-  GENERAL_SLOT, GENERAL_SLOT_NAME, OFFICE_SLOT, OFFICE_SLOT_NAME, checklistTypeOfSavedQc, checklistTypesForHouse,
+  GENERAL_SLOT, GENERAL_SLOT_NAME, OFFICE_SLOT, OFFICE_SLOT_NAME, checklistTotals, checklistTypeOfSavedQc, checklistTypesForHouse,
   qcDataWithFailNotes, syncFailNoteLine,
   type QcAnswer, type QcExtras, type QcSection, type QcSectionTask,
 } from '../features/quality-check/qcForm';
@@ -362,6 +363,7 @@ const QualityCheckView = ({ onOpenMenu, properties, houseToInspect, clearHouseTo
   const [selectedHouseGroup, setSelectedHouseGroup] = useState<QcHouseGroup>('All');
   // ⭐ Los bloques "Casas pendientes" y "Casas en Recall" se pliegan desde su
   //    encabezado (como Quality Check Reports). Arrancan abiertos.
+  const [isMovingInspectedHouses, setIsMovingInspectedHouses] = useState(false);
   const [isPendingBlockOpen, setIsPendingBlockOpen] = useState(true);
   const [isRecallBlockOpen, setIsRecallBlockOpen] = useState(true);
   // ⭐ Periodo de las casas pendientes y en Recall (por Schedule Date). Arranca
@@ -890,6 +892,51 @@ const QualityCheckView = ({ onOpenMenu, properties, houseToInspect, clearHouseTo
   };
 
   // ⭐ ¿Mostrar cada bloque según la pestaña activa?
+  // ⭐ Casas ya inspeccionadas que siguen en "Quality Check" (de antes de que
+  //    aprobar el QC moviera la casa a Invoice). Solo el SuperAdmin ve el aviso
+  //    para moverlas: aprobadas → Invoice, no aprobadas → Recall.
+  const invoiceStatusForInspected = statuses.find((status) => isInvoiceStatus(statuses, status.id)) ?? null;
+  const recallStatusForInspected = statuses.find((status) => isRecallText(status.name)) ?? null;
+  const inspectedHouseMoves = !isSuperAdmin || isLoadingCatalogs ? [] : properties
+    .filter((house) => isQualityCheckStatus(house.statusId, statuses))
+    .map((house) => {
+      const hasPassed = housePassedQC(house.id, qcList);
+      const targetStatus = hasPassed ? invoiceStatusForInspected : recallStatusForInspected;
+      return { house, targetStatus, isInspected: hasPassed || houseFailedQC(house.id, qcList) };
+    })
+    .filter((move) => move.isInspected && move.targetStatus !== null);
+  const inspectedHouses: QcInspectedHouse[] = inspectedHouseMoves.map((move) => ({
+    id: move.house.id,
+    clientName: getClientName(move.house.client),
+    address: move.house.address,
+    targetStatusName: move.targetStatus?.name ?? '',
+  }));
+  const handleMoveInspectedHouses = async () => {
+    if (!window.confirm(`¿Mover ${inspectedHouseMoves.length} casa(s) ya inspeccionadas? Las aprobadas pasan a Invoice y las no aprobadas a Recall.`)) return;
+    setIsMovingInspectedHouses(true);
+    let movedCount = 0;
+    try {
+      // Una por una: cada casa lleva su status_history y su línea en la bitácora.
+      for (const move of inspectedHouseMoves) {
+        if (!move.targetStatus) continue;
+        const wasMoved = await changeHouseStatus(move.house, move.targetStatus.id, {
+          statuses,
+          actor: currentUser,
+          source: 'quality_check',
+          module: 'Quality Check',
+          label: houseLogLabel(getClientName(move.house.client), move.house.address),
+          reason: 'Ya tenía su Quality Check terminado',
+        });
+        if (wasMoved) movedCount += 1;
+      }
+      alert(`Se movieron ${movedCount} casa(s).`);
+    } catch (error) {
+      console.error('Error moviendo casas ya inspeccionadas:', error);
+      alert(`Se movieron ${movedCount} casa(s) y después falló. Vuelve a intentarlo con las que quedan.`);
+    } finally {
+      setIsMovingInspectedHouses(false);
+    }
+  };
   const handleTogglePendingBlock = () => setIsPendingBlockOpen((wasOpen) => !wasOpen);
   const handleToggleRecallBlock = () => setIsRecallBlockOpen((wasOpen) => !wasOpen);
   const showPendingBlock = selectedHouseGroup === 'All' || selectedHouseGroup === 'Pending';
@@ -1085,13 +1132,14 @@ const QualityCheckView = ({ onOpenMenu, properties, houseToInspect, clearHouseTo
       ...(reason ? { reason } : {}),
     }, extra);
 
-  // ⭐ "Save QC". Sin resultado elegido guarda el avance y deja el panel
-  //    abierto (lo que antes hacía "Done"). Con resultado TERMINA la inspección:
-  //    · Invoice → aprobado (lo que antes hacía "Save All"): la casa pasa a
-  //      "Quality Check" y, si tenía la factura retenida, se libera.
-  //    · RECALL  → no pasó. Con "Create re-clean job" la casa pasa a Recall para
-  //      que el equipo la corrija y la factura queda retenida hasta que un QC
-  //      pase; sin esa marca solo queda registrado (la casa va a "Quality Check").
+  // ⭐ "Save QC". El resultado es OBLIGATORIO: sin Invoice ni RECALL no se
+  //    guarda. Única excepción: checklist completo y al 100 % → va a Invoice
+  //    aunque no se haya marcado. Guardar TERMINA la inspección:
+  //    · Invoice → aprobado: la casa pasa al status "Invoice" (sale de las
+  //      pendientes de Quality Check) y, si tenía la factura retenida, se libera.
+  //    · RECALL  → no pasó: la casa pasa a Recall para que el equipo la corrija.
+  //      Con "Create re-clean job" además la factura queda retenida hasta que
+  //      un QC pase.
   //    · "Notify property manager" abre el email con el reporte al terminar.
   const handleSaveQC = async () => {
     if (!selectedHouse) return;
@@ -1099,7 +1147,16 @@ const QualityCheckView = ({ onOpenMenu, properties, houseToInspect, clearHouseTo
     // Editar un reporte YA terminado sin elegir resultado (p. ej. para corregir
     // una foto) conserva su estado y resultado, y no mueve la casa.
     const keepFinished = qcExtras.outcome === null && editing?.status === 'Finished';
-    const outcome = keepFinished ? (editing?.outcome ?? null) : qcExtras.outcome;
+    // Checklist completo y sin ningún Fail (100 %): la casa va a Invoice aunque
+    // no se haya marcado el resultado. Un RECALL marcado a mano se respeta.
+    const checklistTotal = checklistTotals(qcSections, Object.fromEntries(qcSections.map((section) => [section.id, qcData[section.id]?.tasks])));
+    const isPerfectChecklist = checklistTotal.total > 0 && checklistTotal.answered === checklistTotal.total && checklistTotal.failed === 0;
+    const chosenOutcome = qcExtras.outcome ?? (isPerfectChecklist ? 'invoice' : null);
+    if (!keepFinished && chosenOutcome === null) {
+      alert('Marca el resultado antes de guardar: Invoice o RECALL (sección "Result").');
+      return;
+    }
+    const outcome = keepFinished ? (editing?.outcome ?? null) : chosenOutcome;
     const forceFail = !keepFinished && outcome === 'recall';
     const isFinishing = !keepFinished && outcome !== null;
     const reclean = forceFail && qcExtras.reclean;
@@ -1109,11 +1166,11 @@ const QualityCheckView = ({ onOpenMenu, properties, houseToInspect, clearHouseTo
       return;
     }
 
-    if (isFinishing && outcome === 'invoice' && !window.confirm('¿Terminar la inspección como APROBADA (Invoice)? Se cerrará el panel.')) return;
+    if (isFinishing && outcome === 'invoice' && !window.confirm('¿Terminar la inspección como APROBADA? La casa pasará a Invoice y se cerrará el panel.')) return;
     if (forceFail) {
       const ok = window.confirm(reclean
         ? '¿Marcar este Quality Check como "RECALL"? La casa pasará a Recall para que el equipo la corrija, y la factura quedará retenida hasta que un QC pase.\n\nSe cerrará el panel.'
-        : '¿Marcar este Quality Check como "RECALL" sin crear re-clean? Quedará registrado como no aprobado y la casa no pasará a Recall.\n\nSe cerrará el panel.');
+        : '¿Marcar este Quality Check como "RECALL"? La casa pasará a Recall para que el equipo la corrija (la factura no se retiene).\n\nSe cerrará el panel.');
       if (!ok) return;
     }
 
@@ -1183,21 +1240,24 @@ const QualityCheckView = ({ onOpenMenu, properties, houseToInspect, clearHouseTo
       // ⭐ Status de la casa y factura retenida, según el resultado.
       const recallReason = 'No pasó Quality Check';
       let movedTo: string | null = null;
-      if (reclean) {
+      if (forceFail) {
+        // RECALL: la casa siempre pasa a Recall; la factura se retiene solo con
+        // "Create re-clean job".
         const target = getRecallStatusId() || getQualityCheckStatusId();
-        if (addHouseMoveAfterQC(batch, selectedHouse, target,
-          { invoiceHold: true, invoiceHoldAt: nowIso, invoiceHoldBy: inspectorName }, recallReason)) {
+        const holdInvoice = reclean ? { invoiceHold: true, invoiceHoldAt: nowIso, invoiceHoldBy: inspectorName } : {};
+        if (addHouseMoveAfterQC(batch, selectedHouse, target, holdInvoice, recallReason)) {
           movedTo = target;
         }
       } else if (isFinishing) {
-        // La casa va a "Quality Check", salvo que ya esté en Invoice: aprobar el
-        // QC nunca la regresa. Invoice libera la factura retenida (se mira la
-        // casa cargada; si no está cargada por la ventana de 12 meses, se escribe
-        // igual para no dejarla retenida).
+        // Aprobado: la casa pasa a "Invoice" (si ese status no existe se queda
+        // en "Quality Check"). Si ya está en Invoice no se mueve. Se libera la
+        // factura retenida (se mira la casa cargada; si no está cargada por la
+        // ventana de 12 meses, se escribe igual para no dejarla retenida).
         const fresh = propById.get(selectedHouse.id);
         const alreadyInvoiced = isInvoiceStatus(statuses, (fresh || selectedHouse).statusId);
         const releaseHold = outcome === 'invoice' && (!fresh || !!fresh.invoiceHold);
-        const target = alreadyInvoiced ? null : getQualityCheckStatusId();
+        const invoiceStatusId = statuses.find((status) => isInvoiceStatus(statuses, status.id))?.id ?? null;
+        const target = alreadyInvoiced ? null : invoiceStatusId || getQualityCheckStatusId();
         if (addHouseMoveAfterQC(batch, selectedHouse, target, releaseHold ? { invoiceHold: false } : {})) {
           movedTo = target;
         }
@@ -1216,7 +1276,7 @@ const QualityCheckView = ({ onOpenMenu, properties, houseToInspect, clearHouseTo
             afterStatusHistoryWrite();
             logStatusChange(house, movedTo, {
               statuses, actor: currentUser, source: 'quality_check', module: 'Quality Check', label,
-              ...(reclean ? { reason: recallReason } : {}),
+              ...(forceFail ? { reason: recallReason } : {}),
             });
           }
           if (!sendEmail) return;
@@ -1253,12 +1313,8 @@ const QualityCheckView = ({ onOpenMenu, properties, houseToInspect, clearHouseTo
       alert((keepFinished
         ? '✅ Cambios guardados.'
         : forceFail
-        ? (reclean
-          ? `⚠️ Quality Check marcado como RECALL. ${movedName ? `La casa pasó a ${movedName}` : 'La casa se quedó en su status actual'} y la factura quedó retenida hasta que un QC pase.`
-          : '⚠️ Quality Check marcado como RECALL (sin re-clean).')
-        : outcome === 'invoice'
-          ? '✅ Quality Check aprobado.'
-          : '✅ Avance guardado. Elige Invoice o RECALL en "Result" para terminar la inspección.')
+        ? `⚠️ Quality Check marcado como RECALL. ${movedName ? `La casa pasó a ${movedName}` : 'La casa se quedó en su status actual'}${reclean ? ' y la factura quedó retenida hasta que un QC pase' : ''}.`
+        : `✅ Quality Check aprobado.${movedName ? ` La casa pasó a ${movedName}.` : ''}`)
         + (wasSavedOffline ? '\n\n📶 Sin señal: quedó guardado en este teléfono y se sube solo al volver la conexión.' : '')
         + emailNote);
 
@@ -1859,6 +1915,10 @@ const QualityCheckView = ({ onOpenMenu, properties, houseToInspect, clearHouseTo
         </div>
       </header>
       <HistoryWindowNotice />
+
+      {inspectedHouses.length > 0 && (
+        <QcInspectedHousesNotice houses={inspectedHouses} isMoving={isMovingInspectedHouses} onMoveHouses={handleMoveInspectedHouses} />
+      )}
 
       {/* ⭐ Pestañas por Job Type: las mismas del Pipeline. */}
       <BusinessTabs

@@ -246,7 +246,7 @@ const QcCheckDrawer = (props: QcCheckDrawerProps) => {
         )}
 
         <section className="qcd-block small" aria-label="Result">
-          <p className="qcd-lbl">Result</p>
+          <p className="qcd-lbl">Result <span className="qcd-required">· required</span></p>
           <div className="qcd-two tight">
             <button
               type="button"

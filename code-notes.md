@@ -3848,3 +3848,12 @@ top 3 y la fila para agregar tareas: en su lugar un botón "Add Task" que abre e
   inspección ofrece SIEMPRE todos los checklists cargados (Normal y Carpet), sin importar el Job Type de la casa
   (`checklistTypesForHouse`). El Service Type solo decide cuál sale elegido: Carpet si es el único tipo de la casa,
   Normal en los demás. Con respuestas marcadas el selector sigue bloqueado (hay que desmarcarlas para cambiar).
+- Quality Check · resultado obligatorio (12/2026, pedido de Jesús): "Save QC" ya no guarda avance sin resultado: hay
+  que marcar Invoice o RECALL. Excepción: checklist completo y sin Fail (100 %) → Invoice automático (un RECALL
+  marcado a mano se respeta). Invoice mueve la casa al status "Invoice" (antes se quedaba en "Quality Check" y por
+  eso el Pipeline contaba como Quality Check casas ya inspeccionadas). RECALL mueve siempre a Recall; "Create
+  re-clean job" ahora solo decide si se retiene la factura. Editar un reporte ya terminado sigue sin mover la casa.
+- Quality Check · casas ya inspeccionadas (12/2026): aviso para SuperAdmin (QcInspectedHousesNotice) cuando hay
+  casas en status "Quality Check" cuyo último QC ya está terminado (quedaron así con la regla vieja). Lista cliente,
+  dirección y destino, y "Move them" las pasa una por una con `changeHouseStatus`: aprobadas → Invoice, no
+  aprobadas → Recall. Cuando no quede ninguna el aviso desaparece solo.
