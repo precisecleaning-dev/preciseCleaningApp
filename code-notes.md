@@ -3865,3 +3865,8 @@ top 3 y la fila para agregar tareas: en su lugar un botón "Add Task" que abre e
   áreas que ya tienen una tarea con el mismo nombre; al guardar (`planTaskPlaces`, utils/qcCatalog.ts) se crea en
   las recién marcadas, se actualiza nombre/descripción en las que ya la tenían y se ARCHIVA en las desmarcadas
   (volver a marcarla la reactiva). La lista de Task ya no muestra las archivadas.
+- Quality Check · áreas de una tarea desde el panel (12/2026, pedido de Jesús): en "Edit checklist" cada tarea tiene
+  un botón con el pin que abre QcTaskPlacesDialog: se marcan las áreas donde va (misma regla que Settings → Task,
+  `planTaskPlaces`). Se guarda en un batch con `settingsTasksService.savePlaces` (crea en áreas nuevas, reactiva o
+  archiva). Lo ve quien tiene Edit en "QC Checklist Setup" (el mismo permiso que renombrar). El cambio es del
+  catálogo: aplica a todas las casas, no solo a la que se está inspeccionando.

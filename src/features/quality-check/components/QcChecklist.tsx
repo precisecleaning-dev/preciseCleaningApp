@@ -28,12 +28,13 @@ interface QcChecklistProps {
   onMoveSection: (section: QcSection, positionOffset: -1 | 1) => void;
   onAddTask: (section: QcSection, taskName: string) => void;
   onRenameTask: (section: QcSection, task: QcSectionTask, name: string) => void;
+  onEditTaskPlaces: (section: QcSection, task: QcSectionTask) => void;
   onRemoveTask: (section: QcSection, task: QcSectionTask) => void;
 }
 
 const QcChecklist = ({
   sections, answers, onAnswer, renderSectionPhotos, renderSectionNotes, canAddTasks, canEditTasks, canRemoveTasks, pendingChecklistIds,
-  onMoveSection, onAddTask, onRenameTask, onRemoveTask,
+  onMoveSection, onAddTask, onRenameTask, onEditTaskPlaces, onRemoveTask,
 }: QcChecklistProps) => {
   const isReorderingSections = pendingChecklistIds.has(CHECKLIST_ORDER_PENDING_ID);
   const [collapsedSectionIds, setCollapsedSectionIds] = useState<ReadonlySet<string>>(() => new Set());
@@ -103,6 +104,7 @@ const QcChecklist = ({
           onMoveSection={onMoveSection}
           onAddTask={onAddTask}
           onRenameTask={onRenameTask}
+          onEditTaskPlaces={onEditTaskPlaces}
           onRemoveTask={onRemoveTask}
         />
       ))}

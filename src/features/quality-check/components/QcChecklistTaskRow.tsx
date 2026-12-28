@@ -1,9 +1,10 @@
 // Una tarea del checklist. Normal: nombre (con lo que se revisa, si lo tiene) y
 // botones Pass / Fail, más N/A en el checklist de Carpet (tocar el ya marcado
 // lo deja sin responder). En "Edit checklist": el nombre se puede
-// cambiar (se guarda al salir del campo o con Enter) y la tarea se puede quitar.
+// cambiar (se guarda al salir del campo o con Enter), se eligen las áreas donde
+// va (botón del pin) y la tarea se puede quitar.
 import { useState, type KeyboardEvent } from 'react';
-import { Trash2 } from 'lucide-react';
+import { MapPin, Trash2 } from 'lucide-react';
 import { MAX_CHECKLIST_TASK_NAME_LENGTH } from '../../../services/settingsTasksService';
 import { NOT_APPLICABLE_ANSWER, type QcAnswer, type QcSectionTask } from '../qcForm';
 
@@ -19,11 +20,13 @@ interface QcChecklistTaskRowProps {
   isSaving: boolean;
   onAnswer: (task: QcSectionTask, value: QcAnswer | null) => void;
   onRenameTask: (task: QcSectionTask, name: string) => void;
+  /** Abre el diálogo para marcar en qué áreas va la tarea. */
+  onEditTaskPlaces: (task: QcSectionTask) => void;
   onRemoveTask: (task: QcSectionTask) => void;
 }
 
 const QcChecklistTaskRow = ({
-  task, answer, allowsNotApplicable, isEditingChecklist, canRenameTask, canRemoveTask, isSaving, onAnswer, onRenameTask, onRemoveTask,
+  task, answer, allowsNotApplicable, isEditingChecklist, canRenameTask, canRemoveTask, isSaving, onAnswer, onRenameTask, onEditTaskPlaces, onRemoveTask,
 }: QcChecklistTaskRowProps) => {
   // Nombre que se escribe mientras no se guarda (null = muestra el guardado).
   const [taskNameDraft, setTaskNameDraft] = useState<string | null>(null);
@@ -59,6 +62,18 @@ const QcChecklistTaskRow = ({
           />
         ) : (
           <span className="qcl-task">{task.name}</span>
+        )}
+        {canRenameTask && (
+          <button
+            type="button"
+            className="qcl-icon-btn"
+            aria-label={`Choose the places for "${task.name}"`}
+            title="Places where this task goes"
+            disabled={isSaving}
+            onClick={() => onEditTaskPlaces(task)}
+          >
+            <MapPin size={15} />
+          </button>
         )}
         {canRemoveTask && (
           <button

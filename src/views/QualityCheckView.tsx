@@ -13,6 +13,7 @@ import { getRelationName } from '../utils/relations';
 // ⭐ Mapeo correcto de clientes (el id legacy NO pisa al id real)
 import { useLiveCollection } from '../shared/data/liveCollections';
 import BusinessTabs from '../shared/components/BusinessTabs';
+import QcTaskPlacesDialog from '../features/quality-check/components/QcTaskPlacesDialog';
 import QcInspectedHousesNotice, { type QcInspectedHouse } from '../features/quality-check/components/QcInspectedHousesNotice';
 import { useJobTypeTabs } from '../shared/hooks/useJobTypeTabs';
 import { cavalryClientKeys, houseJobTypeIds } from '../shared/utils/businesses';
@@ -64,7 +65,7 @@ import { settingsPlacesService } from '../services/settingsPlacesService';
 import { settingsTasksService } from '../services/settingsTasksService';
 import { logActivity } from '../services/activityLogService';
 import {
-  addTaskPendingId, CHECKLIST_ORDER_PENDING_ID, compareTasksByOrder, isActiveTask, placeChecklistType, placesOfChecklist, sortPlacesByOrder,
+  addTaskPendingId, CHECKLIST_ORDER_PENDING_ID, compareTasksByOrder, isActiveTask, placeChecklistType, placesOfChecklist, sortPlacesByOrder, placeIdsOfTaskName, planTaskPlaces,
 } from '../utils/qcCatalog';
 import './QualityCheckView.css';
 import MenuButton from '../shared/components/MenuButton';
@@ -364,6 +365,8 @@ const QualityCheckView = ({ onOpenMenu, properties, houseToInspect, clearHouseTo
   // ⭐ Los bloques "Casas pendientes" y "Casas en Recall" se pliegan desde su
   //    encabezado (como Quality Check Reports). Arrancan abiertos.
   const [isMovingInspectedHouses, setIsMovingInspectedHouses] = useState(false);
+  // Tarea cuyas áreas se están eligiendo en "Edit checklist" (null = diálogo cerrado).
+  const [taskPlacesTarget, setTaskPlacesTarget] = useState<QcSectionTask | null>(null);
   const [isPendingBlockOpen, setIsPendingBlockOpen] = useState(true);
   const [isRecallBlockOpen, setIsRecallBlockOpen] = useState(true);
   // ⭐ Periodo de las casas pendientes y en Recall (por Schedule Date). Arranca
@@ -1799,6 +1802,36 @@ const QualityCheckView = ({ onOpenMenu, properties, houseToInspect, clearHouseTo
     }, 'No se pudo cambiar el nombre de la tarea. Inténtalo de nuevo.');
   };
 
+  // ⭐ "Places" de una tarea (botón del pin en "Edit checklist"): se marcan las
+  //    áreas donde va. En la base sigue siendo una tarea por área, igual que en
+  //    Settings → Task (planTaskPlaces).
+  const taskPlaceOptions = places.map((place) => ({
+    id: place.id,
+    name: placeChecklistType(place) === 'carpet' ? `${place.name} · Carpet` : place.name,
+  }));
+  const handleOpenTaskPlaces = (_section: QcSection, task: QcSectionTask) => setTaskPlacesTarget(task);
+  const handleCloseTaskPlaces = () => setTaskPlacesTarget(null);
+  const handleSaveTaskPlaces = (placeIds: string[]) => {
+    const task = taskPlacesTarget;
+    if (!task || pendingChecklistIds.has(task.id)) return;
+    const plan = planTaskPlaces(task.name, task.id, placeIds, tasks);
+    runChecklistWrite(task.id, async () => {
+      await settingsTasksService.savePlaces({
+        name: task.name,
+        description: task.description,
+        placeIdsToCreate: plan.placeIdsToCreate,
+        taskIdsToActivate: plan.tasksToUpdate.filter((existingTask) => existingTask.archived).map((existingTask) => existingTask.id),
+        taskIdsToArchive: plan.tasksToArchive.map((existingTask) => existingTask.id),
+      });
+      const placeNames = taskPlaceOptions.filter((placeOption) => placeIds.includes(placeOption.id)).map((placeOption) => placeOption.name);
+      void logActivity({
+        action: 'update', module: 'Quality Check', user: currentUser, targetId: task.id,
+        targetLabel: task.name, detail: `Áreas de la tarea: ${placeNames.join(', ')}`,
+      });
+      setTaskPlacesTarget(null);
+    }, 'No se pudieron guardar las áreas de la tarea. Inténtalo de nuevo.');
+  };
+
   const handleArchiveChecklistTask = (section: QcSection, task: QcSectionTask) => {
     if (pendingChecklistIds.has(task.id)) return;
     if (!window.confirm(`¿Quitar "${task.name}" del checklist de ${section.name}?\n\nYa no saldrá en las inspecciones nuevas de ninguna casa; los reportes anteriores la siguen mostrando.`)) return;
@@ -2124,6 +2157,7 @@ const QualityCheckView = ({ onOpenMenu, properties, houseToInspect, clearHouseTo
               onMoveChecklistSection={handleMoveChecklistSection}
               onAddChecklistTask={handleAddChecklistTask}
               onRenameChecklistTask={handleRenameChecklistTask}
+              onEditChecklistTaskPlaces={handleOpenTaskPlaces}
               onRemoveChecklistTask={handleArchiveChecklistTask}
               generalPhotos={renderPhotoGrid(GENERAL_SLOT, otherPhotoSlots, 'plain')}
               legacyTeamNotesField={legacyTeamNotesField}
@@ -2139,6 +2173,19 @@ const QualityCheckView = ({ onOpenMenu, properties, houseToInspect, clearHouseTo
             />
           </div>
         </div>,
+        document.body,
+      )}
+
+      {/* Áreas de una tarea ("Edit checklist"). En portal, encima del panel. */}
+      {taskPlacesTarget && createPortal(
+        <QcTaskPlacesDialog
+          taskName={taskPlacesTarget.name}
+          placeOptions={taskPlaceOptions}
+          checkedPlaceIds={placeIdsOfTaskName(taskPlacesTarget.name, tasks)}
+          isSaving={pendingChecklistIds.has(taskPlacesTarget.id)}
+          onSave={handleSaveTaskPlaces}
+          onClose={handleCloseTaskPlaces}
+        />,
         document.body,
       )}
 

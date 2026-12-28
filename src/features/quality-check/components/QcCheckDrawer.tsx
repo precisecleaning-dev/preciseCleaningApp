@@ -56,6 +56,7 @@ interface QcCheckDrawerProps {
   onMoveChecklistSection: (section: QcSection, positionOffset: -1 | 1) => void;
   onAddChecklistTask: (section: QcSection, taskName: string) => void;
   onRenameChecklistTask: (section: QcSection, task: QcSectionTask, name: string) => void;
+  onEditChecklistTaskPlaces: (section: QcSection, task: QcSectionTask) => void;
   onRemoveChecklistTask: (section: QcSection, task: QcSectionTask) => void;
   /** Fotos que no son de un área del checklist (área General). */
   generalPhotos: ReactNode;
@@ -78,7 +79,7 @@ const QcCheckDrawer = (props: QcCheckDrawerProps) => {
     inspectors, extras, onExtras, checklistType, checklistChoices, isChecklistChoiceLocked, onChecklistTypeChange,
     sections, answers, onAnswer, renderSectionPhotos, renderSectionNotes,
     canAddChecklistTasks,
-    canEditChecklistTasks, canRemoveChecklistTasks, pendingChecklistIds, onMoveChecklistSection, onAddChecklistTask, onRenameChecklistTask,
+    canEditChecklistTasks, canRemoveChecklistTasks, pendingChecklistIds, onMoveChecklistSection, onAddChecklistTask, onRenameChecklistTask, onEditChecklistTaskPlaces,
     onRemoveChecklistTask, generalPhotos, legacyTeamNotesField, officePhotos,
     showOffice, saving, saveState, onSave,
   } = props;
@@ -190,6 +191,7 @@ const QcCheckDrawer = (props: QcCheckDrawerProps) => {
             onMoveSection={onMoveChecklistSection}
             onAddTask={onAddChecklistTask}
             onRenameTask={onRenameChecklistTask}
+            onEditTaskPlaces={onEditChecklistTaskPlaces}
             onRemoveTask={onRemoveChecklistTask}
           />
         </section>

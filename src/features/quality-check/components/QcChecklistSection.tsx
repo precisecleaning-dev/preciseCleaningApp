@@ -32,12 +32,13 @@ interface QcChecklistSectionProps {
   onMoveSection: (section: QcSection, positionOffset: -1 | 1) => void;
   onAddTask: (section: QcSection, taskName: string) => void;
   onRenameTask: (section: QcSection, task: QcSectionTask, name: string) => void;
+  onEditTaskPlaces: (section: QcSection, task: QcSectionTask) => void;
   onRemoveTask: (section: QcSection, task: QcSectionTask) => void;
 }
 
 const QcChecklistSection = ({
   section, sectionAnswers, isCollapsed, isEditingChecklist, canAddTasks, canEditTasks, canRemoveTasks,
-  isFirstSection, isLastSection, isReorderingSections, isAddingTask, pendingTaskIds, photos, notesField, onToggleCollapsed, onAnswer, onMoveSection, onAddTask, onRenameTask,
+  isFirstSection, isLastSection, isReorderingSections, isAddingTask, pendingTaskIds, photos, notesField, onToggleCollapsed, onAnswer, onMoveSection, onAddTask, onRenameTask, onEditTaskPlaces,
   onRemoveTask,
 }: QcChecklistSectionProps) => {
   const passedCount = section.tasks.filter((task) => sectionAnswers[task.id] === 'Yes').length;
@@ -104,6 +105,7 @@ const QcChecklistSection = ({
                 isSaving={pendingTaskIds.has(task.id)}
                 onAnswer={(answeredTask, value) => onAnswer(section.id, answeredTask.id, value)}
                 onRenameTask={(renamedTask, name) => onRenameTask(section, renamedTask, name)}
+                onEditTaskPlaces={(editedTask) => onEditTaskPlaces(section, editedTask)}
                 onRemoveTask={(removedTask) => onRemoveTask(section, removedTask)}
               />
             ))}

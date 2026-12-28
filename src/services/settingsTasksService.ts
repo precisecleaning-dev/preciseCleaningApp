@@ -3,7 +3,7 @@
 // Colección `settings_tasks` (tareas de cada área del checklist de Quality
 // Check). Tipo `Task` en src/types/index.ts.
 //
-//   create · update · delete · getAll · getOne · archive
+//   create · update · delete · getAll · getOne · archive · savePlaces
 //
 // Quitar una tarea desde el panel de QC la ARCHIVA (`archived: true`) en vez de
 // borrarla: los reportes viejos guardan las respuestas por id de tarea y el PDF
@@ -11,7 +11,7 @@
 // settingsService (pendiente pasarlo a este service).
 // ============================================================================
 import {
-  addDoc, collection, deleteDoc, doc, getDoc, getDocs, updateDoc,
+  addDoc, collection, deleteDoc, doc, getDoc, getDocs, updateDoc, writeBatch,
   type CollectionReference, type DocumentReference, type UpdateData,
 } from 'firebase/firestore';
 import { db } from '../config/firebase';
@@ -58,6 +58,27 @@ export const settingsTasksService = {
   /** La quita del checklist sin borrarla (ver arriba). */
   archive(taskId: string): Promise<void> {
     return updateDoc(taskRef(taskId), { archived: true });
+  },
+
+  /**
+   * Deja una tarea SOLO en las áreas marcadas, en un batch (todo o nada): la
+   * crea en las áreas nuevas, la reactiva en las que la tenían y la archiva en
+   * las desmarcadas. El plan sale de `planTaskPlaces` (utils/qcCatalog.ts).
+   */
+  async savePlaces(input: {
+    name: string; description?: string; placeIdsToCreate: readonly string[];
+    taskIdsToActivate: readonly string[]; taskIdsToArchive: readonly string[];
+  }): Promise<void> {
+    const taskName = toValidTaskName(input.name);
+    const batch = writeBatch(db);
+    input.placeIdsToCreate.forEach((placeId) => {
+      batch.set(doc(tasksCol), {
+        id: '', placeId, name: taskName, archived: false, ...(input.description ? { description: input.description } : {}),
+      });
+    });
+    input.taskIdsToActivate.forEach((taskId) => batch.update(taskRef(taskId), { archived: false }));
+    input.taskIdsToArchive.forEach((taskId) => batch.update(taskRef(taskId), { archived: true }));
+    await batch.commit();
   },
 
   delete(taskId: string): Promise<void> {
