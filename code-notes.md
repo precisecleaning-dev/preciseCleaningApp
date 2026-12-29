@@ -3870,3 +3870,9 @@ top 3 y la fila para agregar tareas: en su lugar un botón "Add Task" que abre e
   `planTaskPlaces`). Se guarda en un batch con `settingsTasksService.savePlaces` (crea en áreas nuevas, reactiva o
   archiva). Lo ve quien tiene Edit en "QC Checklist Setup" (el mismo permiso que renombrar). El cambio es del
   catálogo: aplica a todas las casas, no solo a la que se está inspeccionando.
+- Quality Check · restaurar checklist regular (12/2026, pedido de Isleny vía Jesús): Settings → Places tiene
+  "Restore regular checklist". Deja el checklist regular con las 6 áreas y tareas originales (plantilla en
+  features/quality-check/regularChecklistTemplate.ts, sacada del reporte del 10/26/2026; nombres exactos, con sus
+  erratas, para reutilizar las tareas que ya existen). Antes de escribir muestra el resumen. Crea lo que falta,
+  reactiva y ordena lo que existe, archiva lo que sobra en esas áreas, vuelve a marcar como Carpet las áreas de
+  Carpet que quedaron como regulares y, si se acepta, archiva las tareas de las demás áreas regulares. No borra nada.

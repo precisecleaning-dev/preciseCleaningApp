@@ -16,6 +16,8 @@ import './SettingsView.css';
 import MenuButton from '../shared/components/MenuButton';
 import { statusJobTypeIds } from '../shared/utils/businesses';
 import { loadCarpetChecklist } from '../features/quality-check/services/carpetChecklist';
+import { restoreRegularChecklist } from '../features/quality-check/services/regularChecklist';
+import { planRegularChecklistRestore } from '../features/quality-check/regularChecklistTemplate';
 import { QC_CHECKLIST_OPTIONS, placeChecklistType, placeIdsOfTaskName, planTaskPlaces } from '../utils/qcCatalog';
 import type { QcChecklistType } from '../types/index';
 import { CAVALRY_JOB_TYPE_ID, isSystemJobType, jobTypeColor, jobTypeName, resolveJobTypes } from '../shared/utils/jobTypes';
@@ -380,6 +382,41 @@ export default function SettingsView({ currentSettingView, setCurrentSettingView
     }
   };
 
+  // "Restore regular checklist": deja el checklist regular (limpieza) con las 6
+  // áreas y tareas originales. Antes de escribir muestra qué va a cambiar.
+  const handleRestoreRegularChecklist = async () => {
+    const plan = planRegularChecklistRestore(places, tasks);
+    const createdAreas = plan.areas.filter((area) => !area.existingPlace).map((area) => area.areaName);
+    const createdTaskCount = plan.areas.reduce((count, area) => count + area.tasksToCreate.length, 0);
+    const reactivatedTaskCount = plan.areas.reduce((count, area) => count + area.tasksToKeep.filter(({ task }) => task.archived).length, 0);
+    const removedTasks = plan.areas.flatMap((area) => area.tasksToArchive.map((task) => `${area.areaName} · ${task.name}`));
+    const summaryLines = [
+      'Restore the regular (cleaning) checklist to its 6 original areas: Porch, Garage, Bathrooms, Kitchen/Dining Room, Rooms, Exterior & Porch.',
+      '',
+      `Areas to create: ${createdAreas.length > 0 ? createdAreas.join(', ') : 'none'}`,
+      `Tasks to add: ${createdTaskCount} · to bring back: ${reactivatedTaskCount}`,
+      `Tasks to remove from those areas: ${removedTasks.length}${removedTasks.length > 0 ? ` (${removedTasks.slice(0, 8).join('; ')}${removedTasks.length > 8 ? '…' : ''})` : ''}`,
+      `Areas to mark back as Carpet: ${plan.placesToMarkCarpet.length > 0 ? plan.placesToMarkCarpet.map((place) => place.name).join(', ') : 'none'}`,
+      '',
+      'Nothing is deleted: removed tasks stay in old reports. Continue?',
+    ];
+    if (!window.confirm(summaryLines.join('\n'))) return;
+    const otherPlaceNames = plan.otherPlaces.map((otherPlace) => `${otherPlace.place.name} (${otherPlace.activeTasks.length})`);
+    const shouldClearOtherPlaces = otherPlaceNames.length > 0 && window.confirm(
+      `These other areas are also in the regular checklist: ${otherPlaceNames.join(', ')}.\n\nOK = take them out of the regular checklist (their tasks are archived).\nCancel = leave them as they are.`,
+    );
+    setIsSaving(true);
+    try {
+      await restoreRegularChecklist(plan, places, shouldClearOtherPlaces);
+      alert('Regular checklist restored.');
+    } catch (error) {
+      console.error('Error restoring the regular checklist:', error);
+      alert('Could not restore the regular checklist.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   const handleOpenDetail = (item: SettingItem) => {
     setSelectedItem(item);
     setNewTaskInput('');
@@ -518,6 +555,11 @@ export default function SettingsView({ currentSettingView, setCurrentSettingView
               {currentSettingView === 'place' && (
                 <button onClick={handleLoadCarpetChecklist} className="stv-btn-outline" disabled={isSaving} type="button">
                   Add Carpet checklist
+                </button>
+              )}
+              {currentSettingView === 'place' && (
+                <button onClick={handleRestoreRegularChecklist} className="stv-btn-outline" disabled={isSaving} type="button">
+                  Restore regular checklist
                 </button>
               )}
 
